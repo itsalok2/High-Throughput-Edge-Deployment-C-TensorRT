@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>16-Week Advanced Computer Vision & Edge AI Curriculum ($60–$120+/hr Tier)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#131c2e',
+              900: '#0f172a',
+              950: '#070b14',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom scrollbars & glow utilities */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070b14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+    .glow-cyan {
+      box-shadow: 0 0 25px -5px rgba(6, 182, 212, 0.25);
+    }
+    .glow-purple {
+      box-shadow: 0 0 25px -5px rgba(168, 85, 247, 0.25);
+    }
+    .glow-emerald {
+      box-shadow: 0 0 25px -5px rgba(16, 185, 129, 0.25);
+    }
+    .bg-grid-pattern {
+      background-image: radial-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    /* Animated SVG Connectors */
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+    .flow-line {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.2s linear infinite;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200 bg-grid-pattern min-h-screen">
+
+  <!-- Toast Notification for Clipboard & Progress -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-3 bg-slate-900/95 border border-emerald-500/50 text-emerald-300 px-4 py-3 rounded-xl shadow-2xl backdrop-blur-md">
+    <i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+    <span id="toast-message" class="text-sm font-medium">Copied to clipboard!</span>
+  </div>
+
+  <!-- Sticky Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <i class="fa-solid fa-microchip text-white text-sm"></i>
+        </div>
+        <div>
+          <span class="font-bold text-sm sm:text-base tracking-tight text-white">CV & Edge AI Master Roadmap</span>
+          <span class="hidden md:inline-block ml-2 text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">$60–$120+/hr Tier</span>
+        </div>
+      </div>
+
+      <!-- Quick Jump Links -->
+      <nav class="hidden lg:flex items-center gap-6 text-xs font-medium text-slate-300">
+        <a href="#overview" class="hover:text-cyan-400 transition-colors">Time Split & Hardware</a>
+        <a href="#interactive-diagram" class="hover:text-cyan-400 transition-colors">Architecture Graph</a>
+        <a href="#comparison-matrix" class="hover:text-cyan-400 transition-colors">Phase Matrix</a>
+        <a href="#weekly-curriculum" class="hover:text-cyan-400 transition-colors">16-Week Breakdown</a>
+        <a href="#freelance-playbook" class="hover:text-cyan-400 transition-colors">Freelance Playbook</a>
+      </nav>
+
+      <!-- Live Completion Progress Pill & Actions -->
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg">
+          <div class="w-20 sm:w-28 h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="global-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 via-purple-400 to-emerald-400 w-0 transition-all duration-500"></div>
+          </div>
+          <span id="global-progress-text" class="text-xs font-mono text-slate-300 font-semibold">0/16 Wks</span>
+        </div>
+        <button onclick="window.print()" title="Print / Save as PDF" class="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-colors">
+          <i class="fa-solid fa-print text-sm"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-14">
+
+    <!-- 1. HERO & EXECUTIVE OVERVIEW -->
+    <section id="overview" class="space-y-8">
+      <div class="relative rounded-3xl bg-gradient-to-b from-slate-900/90 to-slate-950 border border-slate-800/90 p-6 sm:p-10 overflow-hidden shadow-2xl">
+        <div class="absolute -top-24 -right-24 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 max-w-4xl space-y-4">
+          <div class="inline-flex flex-wrap items-center gap-2 text-xs font-mono uppercase tracking-wider text-cyan-400 bg-cyan-950/60 border border-cyan-500/30 px-3 py-1 rounded-full">
+            <i class="fa-solid fa-bolt"></i> Accelerated 10–20 Hrs/Week • Strong C++ Track • Project-Based
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+            16-Week High-Rate Freelance <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-purple-400 to-emerald-400">Computer Vision & Edge AI</span> Curriculum
+          </h1>
+          <p class="text-slate-300 text-base sm:text-lg leading-relaxed">
+            Clients on Upwork and Toptal rarely pay top dollar ($60–$120+/hr) just to train a model in a Jupyter Notebook. They pay for <strong>sub-5ms C++ TensorRT edge optimization, multi-camera Re-ID tracking, calibrated 3D spatial perception, and zero-shot VLM agents</strong>. Because you already have strong C++ fundamentals, this roadmap pairs <strong>Track A (Systems & Runtime)</strong> with <strong>Track B (Math & Vision Models)</strong> every single week.
+          </p>
+        </div>
+
+        <!-- Hardware Strategy Banner -->
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="flex items-start gap-4 p-4 rounded-2xl bg-slate-900/90 border border-cyan-500/30">
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0 text-cyan-400">
+              <i class="fa-solid fa-laptop-code text-lg"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-bold text-white">Weeks 1–12: Local 6 GB VRAM GPU Strategy</h3>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">$0 Cloud Cost</span>
+              </div>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                Phases 1, 2, and 3 run entirely on your local 6 GB GPU. TensorRT INT8 calibration, custom CUDA kernels, 4-stream DeepStream FP16/INT8 multiplexing, and Open3D + Depth-Anything-V2-Small fit comfortably inside <strong>4.0–4.8 GB VRAM</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-4 p-4 rounded-2xl bg-slate-900/90 border border-purple-500/30">
+            <div class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center shrink-0 text-purple-400">
+              <i class="fa-solid fa-cloud-bolt text-lg"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-bold text-white">Weeks 13–16: On-Demand 24 GB Cloud Burst</h3>
+                <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">NVIDIA L4 / A10G</span>
+              </div>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                Build the C++ edge trigger and Redis/ZeroMQ queues locally, then spin up a 24 GB cloud GPU instance (~$0.60/hr) strictly for the hours you fine-tune <strong>Qwen2-VL QLoRA</strong> or benchmark <strong>vLLM guided JSON</strong> serving.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- How to Execute the Parallel Split (15 Hours/Week Visual Breakdown) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <!-- Left: Interactive Donut Chart & Legend -->
+        <div class="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-slate-400">Weekly Execution Cadence</span>
+            <h2 class="text-xl font-bold text-white mt-1">15-Hour Parallel Split Template</h2>
+            <p class="text-xs text-slate-400 mt-1">Instead of studying linearly, run two orthogonal tracks during the week that converge on the weekend.</p>
+          </div>
+
+          <div class="my-6 flex flex-col sm:flex-row items-center gap-6">
+            <!-- SVG Donut Chart -->
+            <div class="relative w-40 h-40 shrink-0">
+              <svg viewBox="0 0 36 36" class="w-full h-full -rotate-90">
+                <!-- Background Ring -->
+                <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#1e293b" stroke-width="3.8"></circle>
+                <!-- Track A: 40% (6 hrs) -->
+                <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#06b6d4" stroke-width="3.8" stroke-dasharray="40 60" stroke-dashoffset="0" class="transition-all duration-500 hover:opacity-80 cursor-pointer" onclick="highlightTrackCard('A')"></circle>
+                <!-- Track B: 40% (6 hrs) -->
+                <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#a855f7" stroke-width="3.8" stroke-dasharray="40 60" stroke-dashoffset="-40" class="transition-all duration-500 hover:opacity-80 cursor-pointer" onclick="highlightTrackCard('B')"></circle>
+                <!-- Integration Sprint: 20% (3 hrs) -->
+                <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#10b981" stroke-width="3.8" stroke-dasharray="20 80" stroke-dashoffset="-80" class="transition-all duration-500 hover:opacity-80 cursor-pointer" onclick="highlightTrackCard('C')"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span class="text-2xl font-extrabold text-white font-mono">15h</span>
+                <span class="text-[10px] uppercase tracking-wider text-slate-400">Per Week</span>
+              </div>
+            </div>
+
+            <!-- Interactive Legend -->
+            <div class="space-y-3 w-full">
+              <button onclick="highlightTrackCard('A')" class="w-full text-left p-2.5 rounded-xl bg-slate-950/70 border border-cyan-500/30 hover:border-cyan-400 transition-all flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-cyan-400"></span>
+                  <div>
+                    <div class="text-xs font-bold text-white">Track A: Systems & C++</div>
+                    <div class="text-[11px] text-slate-400">Mon / Wed • Local 6GB GPU</div>
+                  </div>
+                </div>
+                <span class="text-xs font-mono font-bold text-cyan-400">6 hrs (40%)</span>
+              </button>
+
+              <button onclick="highlightTrackCard('B')" class="w-full text-left p-2.5 rounded-xl bg-slate-950/70 border border-purple-500/30 hover:border-purple-400 transition-all flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-purple-400"></span>
+                  <div>
+                    <div class="text-xs font-bold text-white">Track B: Math & Models</div>
+                    <div class="text-[11px] text-slate-400">Tue / Thu • Algorithms</div>
+                  </div>
+                </div>
+                <span class="text-xs font-mono font-bold text-purple-400">6 hrs (40%)</span>
+              </button>
+
+              <button onclick="highlightTrackCard('C')" class="w-full text-left p-2.5 rounded-xl bg-slate-950/70 border border-emerald-500/30 hover:border-emerald-400 transition-all flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                  <div>
+                    <div class="text-xs font-bold text-white">Integration & Loom Demo</div>
+                    <div class="text-[11px] text-slate-400">Weekend • Portfolio Push</div>
+                  </div>
+                </div>
+                <span class="text-xs font-mono font-bold text-emerald-400">3 hrs (20%)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="text-[11px] text-slate-400 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 flex items-center gap-2">
+            <i class="fa-solid fa-circle-info text-cyan-400"></i>
+            <span>Scaling to <strong>20 hrs/week?</strong> Keep the exact 40% / 40% / 20% ratio (8h Track A / 8h Track B / 4h Weekend Integration).</span>
+          </div>
+        </div>
+
+        <!-- Right: Detailed Track Cards -->
+        <div class="lg:col-span-7 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div id="track-card-A" class="bg-slate-900/80 border border-cyan-500/30 rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 glow-cyan">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono font-bold uppercase px-2.5 py-1 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Track A • 6 Hrs/Wk</span>
+                <i class="fa-solid fa-memory text-cyan-400 text-lg"></i>
+              </div>
+              <h3 class="text-base font-bold text-white mt-4">Systems, Memory & C++ Runtime</h3>
+              <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+                Focuses purely on eliminating latency bottlenecks, zero-copy memory allocation, and production deployment wrappers.
+              </p>
+              <ul class="mt-4 space-y-2 text-xs text-slate-300">
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span>CUDA Streams, pinned memory & custom <code class="text-cyan-300 font-mono">.cu</code> kernels</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span>TensorRT C++ API (<code class="text-cyan-300 font-mono">nvinfer1</code>) & INT8 calibrators</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span>DeepStream / GStreamer RTSP multiplexing</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-cyan-400 mt-0.5"></i><span>Dockerized microservices & vLLM JSON schemas</span></li>
+              </ul>
+            </div>
+            <div class="mt-6 pt-3 border-t border-slate-800 text-[11px] font-mono text-cyan-300">
+              Hardware: 100% Local 6GB GPU
+            </div>
+          </div>
+
+          <div id="track-card-B" class="bg-slate-900/80 border border-purple-500/30 rounded-2xl p-5 flex flex-col justify-between transition-all duration-300">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono font-bold uppercase px-2.5 py-1 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30">Track B • 6 Hrs/Wk</span>
+                <i class="fa-solid fa-square-root-variable text-purple-400 text-lg"></i>
+              </div>
+              <h3 class="text-base font-bold text-white mt-4">Vision Math, Geometry & Models</h3>
+              <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+                Focuses on mathematical state estimation, projective 3D geometry, metric learning, and multimodal architectures.
+              </p>
+              <ul class="mt-4 space-y-2 text-xs text-slate-300">
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-purple-400 mt-0.5"></i><span>ONNX graph surgery & quantization error analysis</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-purple-400 mt-0.5"></i><span>8-D Kalman Filter, BoT-SORT & ArcFace Re-ID</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-purple-400 mt-0.5"></i><span>Camera intrinsics, PnP RANSAC & Open3D DBSCAN</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-purple-400 mt-0.5"></i><span>Grounding DINO, SAM 2 & Qwen2-VL QLoRA</span></li>
+              </ul>
+            </div>
+            <div class="mt-6 pt-3 border-t border-slate-800 text-[11px] font-mono text-purple-300">
+              Hardware: Local + L4 Cloud Burst (Phase 4)
+            </div>
+          </div>
+
+          <div id="track-card-C" class="bg-slate-900/80 border border-emerald-500/30 rounded-2xl p-5 flex flex-col justify-between transition-all duration-300">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-mono font-bold uppercase px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Sprint • 3 Hrs/Wk</span>
+                <i class="fa-solid fa-video text-emerald-400 text-lg"></i>
+              </div>
+              <h3 class="text-base font-bold text-white mt-4">Integration & Client-Ready Proof</h3>
+              <p class="text-xs text-slate-300 mt-2 leading-relaxed">
+                Merges Track A and Track B into a clean repository with reproducible benchmarks and visual proof for clients.
+              </p>
+              <ul class="mt-4 space-y-2 text-xs text-slate-300">
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-400 mt-0.5"></i><span>Connect Track B math/models into Track A runtime</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-400 mt-0.5"></i><span>Profile FPS, p99 latency & VRAM via <code class="text-emerald-300 font-mono">nsys</code></span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-400 mt-0.5"></i><span>Write README benchmark table (PyTorch vs TRT)</span></li>
+                <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-400 mt-0.5"></i><span>Record 60-sec split-screen Loom video for Upwork</span></li>
+              </ul>
+            </div>
+            <div class="mt-6 pt-3 border-t border-slate-800 text-[11px] font-mono text-emerald-300">
+              Output: 4 Killer Portfolio Deliverables
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. INTERACTIVE CURRICULUM & SKILL DEPENDENCY EXPLORER (VISUAL DIAGRAM) -->
+    <section id="interactive-diagram" class="space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">Interactive Architecture & Dependency Flowchart</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Parallel Track Convergence Explorer</h2>
+          <p class="text-sm text-slate-400 mt-1">Select a phase or click any node in the architecture graph to inspect how Systems (Track A) and Models (Track B) converge into your Capstone Deliverable.</p>
+        </div>
+
+        <!-- Phase Filter Controls -->
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+          <button onclick="selectDiagramPhase(0)" id="diag-btn-0" class="diag-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-cyan-500 text-slate-950 shadow">
+            All 4 Phases
+          </button>
+          <button onclick="selectDiagramPhase(1)" id="diag-btn-1" class="diag-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+            Phase 1 (W1–4)
+          </button>
+          <button onclick="selectDiagramPhase(2)" id="diag-btn-2" class="diag-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+            Phase 2 (W5–8)
+          </button>
+          <button onclick="selectDiagramPhase(3)" id="diag-btn-3" class="diag-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+            Phase 3 (W9–12)
+          </button>
+          <button onclick="selectDiagramPhase(4)" id="diag-btn-4" class="diag-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+            Phase 4 (W13–16)
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Diagram Container -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl space-y-8">
+
+        <!-- Top 4-Stage Pipeline Progression Bar (SVG + Interactive Cards) -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 relative">
+          <!-- Phase 1 Node -->
+          <div onclick="selectDiagramPhase(1)" id="pipeline-node-1" class="cursor-pointer group relative rounded-2xl p-4 bg-slate-950/90 border-2 border-cyan-500/60 hover:border-cyan-400 transition-all">
+            <div class="flex items-center justify-between text-xs font-mono text-cyan-400 mb-1">
+              <span>PHASE 01 • WKS 1–4</span>
+              <span class="px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-[10px]">6GB Local</span>
+            </div>
+            <h4 class="font-bold text-white text-sm group-hover:text-cyan-300 transition-colors">Edge & C++ TensorRT</h4>
+            <p class="text-[11px] text-slate-400 mt-1">Zero-Copy CUDA + INT8 Engine</p>
+            <div class="mt-3 flex items-center justify-between text-[11px] font-mono text-emerald-400">
+              <span>Target: &lt;5ms Latency</span>
+              <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+            </div>
+          </div>
+
+          <!-- Phase 2 Node -->
+          <div onclick="selectDiagramPhase(2)" id="pipeline-node-2" class="cursor-pointer group relative rounded-2xl p-4 bg-slate-950/90 border-2 border-slate-800 hover:border-cyan-400 transition-all">
+            <div class="flex items-center justify-between text-xs font-mono text-purple-400 mb-1">
+              <span>PHASE 02 • WKS 5–8</span>
+              <span class="px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-[10px]">6GB Local</span>
+            </div>
+            <h4 class="font-bold text-white text-sm group-hover:text-cyan-300 transition-colors">Multi-Cam MOT & Re-ID</h4>
+            <p class="text-[11px] text-slate-400 mt-1">DeepStream + BoT-SORT + OSNet</p>
+            <div class="mt-3 flex items-center justify-between text-[11px] font-mono text-emerald-400">
+              <span>Target: 4x RTSP @ 120 FPS</span>
+              <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+            </div>
+          </div>
+
+          <!-- Phase 3 Node -->
+          <div onclick="selectDiagramPhase(3)" id="pipeline-node-3" class="cursor-pointer group relative rounded-2xl p-4 bg-slate-950/90 border-2 border-slate-800 hover:border-cyan-400 transition-all">
+            <div class="flex items-center justify-between text-xs font-mono text-amber-400 mb-1">
+              <span>PHASE 03 • WKS 9–12</span>
+              <span class="px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-[10px]">6GB Local</span>
+            </div>
+            <h4 class="font-bold text-white text-sm group-hover:text-cyan-300 transition-colors">3D Vision & Metrology</h4>
+            <p class="text-[11px] text-slate-400 mt-1">PnP + Metric Depth + Open3D</p>
+            <div class="mt-3 flex items-center justify-between text-[11px] font-mono text-emerald-400">
+              <span>Target: cm-Level 3D Boxes</span>
+              <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+            </div>
+          </div>
+
+          <!-- Phase 4 Node -->
+          <div onclick="selectDiagramPhase(4)" id="pipeline-node-4" class="cursor-pointer group relative rounded-2xl p-4 bg-slate-950/90 border-2 border-slate-800 hover:border-cyan-400 transition-all">
+            <div class="flex items-center justify-between text-xs font-mono text-emerald-400 mb-1">
+              <span>PHASE 04 • WKS 13–16</span>
+              <span class="px-2 py-0.5 rounded bg-purple-500/15 border border-purple-500/30 text-purple-300 text-[10px]">24GB Cloud Burst</span>
+            </div>
+            <h4 class="font-bold text-white text-sm group-hover:text-cyan-300 transition-colors">VLMs & Zero-Shot Agents</h4>
+            <p class="text-[11px] text-slate-400 mt-1">SAM 2 + Grounding DINO + Qwen2-VL</p>
+            <div class="mt-3 flex items-center justify-between text-[11px] font-mono text-emerald-400">
+              <span>Target: Schema-Valid JSON</span>
+              <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic SVG Architecture Convergence Graph + Inspector Panel -->
+        <div id="diagram-detail-stage" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center bg-slate-950/80 border border-slate-800/90 rounded-2xl p-4 sm:p-6">
+          <!-- Left 7 Cols: Interactive SVG Node Flowchart -->
+          <div class="lg:col-span-7 w-full overflow-x-auto">
+            <svg id="convergence-svg" viewBox="0 0 700 380" class="w-full h-auto min-w-[540px] select-none">
+              <defs>
+                <linearGradient id="gradTrackA" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#0891b2" stop-opacity="0.25"/>
+                  <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.1"/>
+                </linearGradient>
+                <linearGradient id="gradTrackB" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#9333ea" stop-opacity="0.25"/>
+                  <stop offset="100%" stop-color="#a855f7" stop-opacity="0.1"/>
+                </linearGradient>
+                <linearGradient id="gradDeliverable" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#059669" stop-opacity="0.3"/>
+                  <stop offset="100%" stop-color="#10b981" stop-opacity="0.1"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Animated Connector Paths -->
+              <!-- Track A to Deliverable -->
+              <path d="M 330 95 C 400 95, 400 190, 460 190" fill="none" stroke="#06b6d4" stroke-width="2.5" class="flow-line" />
+              <!-- Track B to Deliverable -->
+              <path d="M 330 285 C 400 285, 400 190, 460 190" fill="none" stroke="#a855f7" stroke-width="2.5" class="flow-line" />
+              <!-- Cross-Track Synergy Line -->
+              <path d="M 175 155 L 175 225" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 4" />
+
+              <!-- Track A Node Box -->
+              <g class="cursor-pointer" onclick="focusInspectorBranch('A')">
+                <rect x="20" y="25" width="310" height="135" rx="14" fill="url(#gradTrackA)" stroke="#06b6d4" stroke-width="2" />
+                <text x="38" y="52" fill="#22d3ee" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">TRACK A • SYSTEMS &amp; C++ RUNTIME (6h/wk)</text>
+                <text id="svg-trackA-title" x="38" y="76" fill="#ffffff" font-family="Inter, sans-serif" font-size="14" font-weight="700">CUDA Memory &amp; TensorRT C++ API</text>
+                <text id="svg-trackA-b1" x="38" y="100" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="11.5">• cudaMallocHost, cudaMemcpyAsync &amp; Streams</text>
+                <text id="svg-trackA-b2" x="38" y="120" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="11.5">• nvinfer1::IBuilderConfig &amp; Dynamic Profiles</text>
+                <text id="svg-trackA-b3" x="38" y="140" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="11.5">• IInt8EntropyCalibrator2 &amp; Ping-Pong Buffers</text>
+              </g>
+
+              <!-- Track B Node Box -->
+              <g class="cursor-pointer" onclick="focusInspectorBranch('B')">
+                <rect x="20" y="220" width="310" height="135" rx="14" fill="url(#gradTrackB)" stroke="#a855f7" stroke-width="2" />
+                <text x="38" y="247" fill="#c084fc" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">TRACK B • MATH &amp; VISION MODELS (6h/wk)</text>
+                <text id="svg-trackB-title" x="38" y="271" fill="#ffffff" font-family="Inter, sans-serif" font-size="14" font-weight="700">ONNX Surgery &amp; Fused CUDA Kernels</text>
+                <text id="svg-trackB-b1" x="38" y="295" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="11.5">• onnx_graphsurgeon &amp; EfficientNMS_TRT plugin</text>
+                <text id="svg-trackB-b2" x="38" y="315" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="11.5">• Fused BGR-&gt;RGB + Letterbox + Norm .cu kernel</text>
+                <text id="svg-trackB-b3" x="38" y="335" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="11.5">• INT8 activation clipping &amp; FP16 layer fallback</text>
+              </g>
+
+              <!-- Center Synergy Pill -->
+              <rect x="115" y="176" width="120" height="26" rx="13" fill="#0f172a" stroke="#475569" stroke-width="1.5" />
+              <text x="175" y="193" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">PARALLEL SYNC</text>
+
+              <!-- Converging Capstone Deliverable Box -->
+              <g class="cursor-pointer" onclick="focusInspectorBranch('D')">
+                <rect x="460" y="95" width="225" height="190" rx="16" fill="url(#gradDeliverable)" stroke="#10b981" stroke-width="2.5" />
+                <text x="478" y="125" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">CAPSTONE DELIVERABLE</text>
+                <text id="svg-deliv-title1" x="478" y="150" fill="#ffffff" font-family="Inter, sans-serif" font-size="14" font-weight="800">Zero-Copy C++</text>
+                <text id="svg-deliv-title2" x="478" y="170" fill="#ffffff" font-family="Inter, sans-serif" font-size="14" font-weight="800">TensorRT INT8 Engine</text>
+
+                <rect x="478" y="185" width="188" height="42" rx="8" fill="#064e3b" stroke="#059669" stroke-width="1" />
+                <text x="488" y="203" fill="#a7f3d0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600">BENCHMARK TARGET:</text>
+                <text id="svg-deliv-metric" x="488" y="219" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">&lt;5ms Latency • -65% VRAM</text>
+
+                <text id="svg-deliv-hw" x="478" y="255" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="10.5">HW: Local 6GB VRAM GPU</text>
+                <text x="478" y="272" fill="#34d399" font-family="Inter, sans-serif" font-size="11" font-weight="600">Click nodes to inspect details →</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Right 5 Cols: Live Node Technical Inspector -->
+          <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <span id="inspector-badge" class="text-[11px] font-mono uppercase px-2.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Phase 1 Inspector</span>
+                <h3 id="inspector-heading" class="text-lg font-bold text-white mt-1">Edge Deployment & C++ TensorRT</h3>
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="stepDiagramPhase(-1)" class="p-2 rounded-lg bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800" title="Previous Phase">
+                  <i class="fa-solid fa-chevron-left text-xs"></i>
+                </button>
+                <button onclick="stepDiagramPhase(1)" class="p-2 rounded-lg bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800" title="Next Phase">
+                  <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="text-slate-400 font-mono uppercase text-[10px]">Core C++ / Python Stack & Libraries</div>
+                <div id="inspector-libs" class="flex flex-wrap gap-1.5 mt-1.5">
+                  <!-- Populated via JS -->
+                </div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800/90 space-y-1.5">
+                <div class="text-emerald-400 font-mono uppercase text-[10px] font-bold">Weekend Integration Mechanism</div>
+                <p id="inspector-integration" class="text-slate-300 leading-relaxed">
+                  Compile the Track B ONNX surgically modified graph using Track A's C++ IInt8EntropyCalibrator2 and benchmark with Nsight Systems (nsys) against native PyTorch.
+                </p>
+              </div>
+
+              <div class="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/30 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-emerald-300 font-mono uppercase text-[10px] font-bold">Upwork / Toptal Pitch Hook</span>
+                  <button onclick="copyInspectorPitch()" class="text-[11px] font-mono text-emerald-400 hover:text-emerald-200 flex items-center gap-1">
+                    <i class="fa-regular fa-copy"></i> Copy Pitch
+                  </button>
+                </div>
+                <p id="inspector-pitch" class="text-slate-200 italic leading-relaxed">
+                  "I don't just train your detector; I optimize it to run at sub-15ms latency on edge hardware using TensorRT INT8, cutting your cloud inference bill by up to 70%."
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 3. MASTER COMPARISON OVERVIEW TABLE -->
+    <section id="comparison-matrix" class="space-y-4">
+      <div>
+        <span class="text-xs font-mono uppercase tracking-wider text-purple-400">Executive Reference Matrix</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">16-Week Parallel Curriculum Overview</h2>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/80 shadow-xl">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 bg-slate-950/90 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+              <th class="py-3.5 px-4">Phase & Weeks</th>
+              <th class="py-3.5 px-4 text-cyan-400">Track A: Systems & Runtime (6h/wk)</th>
+              <th class="py-3.5 px-4 text-purple-400">Track B: Algorithms & Models (6h/wk)</th>
+              <th class="py-3.5 px-4 text-emerald-400">Freelance Portfolio Deliverable</th>
+              <th class="py-3.5 px-4">Hardware Strategy</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70 text-xs sm:text-sm">
+            <tr class="hover:bg-slate-800/40 transition-colors">
+              <td class="py-4 px-4 font-mono font-bold text-white whitespace-nowrap">
+                Phase 1<br><span class="text-xs font-normal text-slate-400">Weeks 1–4</span>
+              </td>
+              <td class="py-4 px-4 text-slate-300">
+                CUDA Memory (<code class="text-cyan-300 font-mono text-xs">cudaMallocHost</code>), TensorRT C++ API (<code class="text-cyan-300 font-mono text-xs">nvinfer1</code>), INT8 PTQ Calibrator, Double-Buffered Streams
+              </td>
+              <td class="py-4 px-4 text-slate-300">
+                ONNX Graph Surgery (<code class="text-purple-300 font-mono text-xs">onnx_graphsurgeon</code>), Custom Fused CUDA Pre-Processing Kernel, Mixed-Precision Error Analysis
+              </td>
+              <td class="py-4 px-4">
+                <span class="font-semibold text-emerald-300">Zero-Copy C++ TensorRT INT8 Inference Engine</span>
+                <div class="text-xs text-slate-400 mt-0.5">4x–6x FPS boost & ~65% VRAM reduction vs Python</div>
+              </td>
+              <td class="py-4 px-4 whitespace-nowrap">
+                <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Local 6GB GPU</span>
+              </td>
+            </tr>
+            <tr class="hover:bg-slate-800/40 transition-colors">
+              <td class="py-4 px-4 font-mono font-bold text-white whitespace-nowrap">
+                Phase 2<br><span class="text-xs font-normal text-slate-400">Weeks 5–8</span>
+              </td>
+              <td class="py-4 px-4 text-slate-300">
+                DeepStream SDK / GStreamer Multiplexing, C++ Hungarian (<code class="text-cyan-300 font-mono text-xs">lapjv</code>), Cascaded TRT + FAISS Vector Search, H.264 RTSP Out
+              </td>
+              <td class="py-4 px-4 text-slate-300">
+                8-D Kalman Filter in <code class="text-purple-300 font-mono text-xs">Eigen</code>, BoT-SORT Camera Motion Comp (CMC), OSNet Re-ID (ArcFace/Triplet), KDE Heatmaps
+              </td>
+              <td class="py-4 px-4">
+                <span class="font-semibold text-emerald-300">Multi-Camera RTSP Tracker & Cross-Camera Re-ID</span>
+                <div class="text-xs text-slate-400 mt-0.5">4 synchronized streams with persistent global IDs</div>
+              </td>
+              <td class="py-4 px-4 whitespace-nowrap">
+                <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Local 6GB GPU</span>
+              </td>
+            </tr>
+            <tr class="hover:bg-slate-800/40 transition-colors">
+              <td class="py-4 px-4 font-mono font-bold text-white whitespace-nowrap">
+                Phase 3<br><span class="text-xs font-normal text-slate-400">Weeks 9–12</span>
+              </td>
+              <td class="py-4 px-4 text-slate-300">
+                OpenCV C++ Calibration (ChArUco), GPU Undistort Remap, TRT Depth-Anything-V2 FP16, Sub-Pixel Steger/Zernike, COLMAP + <code class="text-cyan-300 font-mono text-xs">gsplat</code>
+              </td>
+              <td class="py-4 px-4 text-slate-300">
+                Intrinsics $K$, Extrinsics $[R|t]$, Homography $H$, <code class="text-purple-300 font-mono text-xs">solvePnPRansac</code>, Open3D DBSCAN 3D Boxes, PatchCore Anomaly
+              </td>
+              <td class="py-4 px-4">
+                <span class="font-semibold text-emerald-300">Single-Camera Real-World Metric Distance & 3D Monitor</span>
+                <div class="text-xs text-slate-400 mt-0.5">Real-time centimeter clearance alerts & 3D bounding boxes</div>
+              </td>
+              <td class="py-4 px-4 whitespace-nowrap">
+                <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Local 6GB GPU</span>
+              </td>
+            </tr>
+            <tr class="hover:bg-slate-800/40 transition-colors">
+              <td class="py-4 px-4 font-mono font-bold text-white whitespace-nowrap">
+                Phase 4<br><span class="text-xs font-normal text-slate-400">Weeks 13–16</span>
+              </td>
+              <td class="py-4 px-4 text-slate-300">
+                30 FPS C++ Edge Trigger -> Redis/ZeroMQ Queue, SAM 2 TensorRT Memory FIFO, <code class="text-cyan-300 font-mono text-xs">vLLM</code> / Outlines Guided JSON Decoding
+              </td>
+              <td class="py-4 px-4 text-slate-300">
+                Grounding DINO, Florence-2, SAM 2 Video Tracking, Qwen2-VL-2B/7B QLoRA Fine-Tuning, FiftyOne + CLIP Active Learning
+              </td>
+              <td class="py-4 px-4">
+                <span class="font-semibold text-emerald-300">Natural-Language Promptable Video Surveillance Agent</span>
+                <div class="text-xs text-slate-400 mt-0.5">Zero-shot English alerts -> structured JSON + auto-labeler</div>
+              </td>
+              <td class="py-4 px-4 whitespace-nowrap">
+                <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">6GB + 24GB L4 Burst</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. DETAILED WEEK-BY-WEEK CURRICULUM BREAKDOWN (PHASES 1 TO 4) -->
+    <section id="weekly-curriculum" class="space-y-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">Interactive Syllabus & Progress Checklist</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Detailed 16-Week Project-Based Roadmap</h2>
+          <p class="text-sm text-slate-400 mt-1">Check off each week as you complete the integration sprint. Your progress is automatically saved in your browser.</p>
+        </div>
+
+        <div class="flex items-center gap-2 no-print">
+          <button onclick="expandAllPhases(true)" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 transition-colors">
+            Expand All
+          </button>
+          <button onclick="resetProgress()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-rose-950/60 border border-slate-800 hover:border-rose-500/40 text-xs font-medium text-slate-400 hover:text-rose-300 transition-colors">
+            Reset Checkboxes
+          </button>
+        </div>
+      </div>
+
+      <!-- Phase Cards Container (Populated from structured curriculum data) -->
+      <div id="phases-container" class="space-y-10"></div>
+    </section>
+
+    <!-- 5. STRATEGIC FREELANCE FRAMEWORK & COPYABLE PITCH PLAYBOOK -->
+    <section id="freelance-playbook" class="space-y-8">
+      <div>
+        <span class="text-xs font-mono uppercase tracking-wider text-amber-400">Upwork & Toptal Positioning ($60–$120+/hr)</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Strategic Profile Matrix & Proposal Playbook</h2>
+        <p class="text-sm text-slate-400 mt-1">Include these high-value keywords on your profile and use the outcome-first proposal framing below to win contracts immediately.</p>
+      </div>
+
+      <!-- Profile Keywords & Killer Deliverables Matrix -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Card 1: Edge Optimization -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono uppercase px-2.5 py-1 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">1. Edge Optimization</span>
+              <span class="text-xs font-mono text-slate-400">$75–$120/hr Niche</span>
+            </div>
+            <h3 class="text-lg font-bold text-white">High-Throughput Runtime & TensorRT</h3>
+            <div>
+              <div class="text-[11px] font-mono uppercase text-slate-400 mb-1.5">High-Value Profile Keywords</div>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-300">TensorRT C++</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-300">DeepStream SDK</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-300">ONNX GraphSurgeon</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-300">INT8 Calibration</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-300">GStreamer RTSP</span>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800/80">
+              <div class="text-[11px] font-mono uppercase text-emerald-400 font-semibold">Killer Portfolio Deliverable</div>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                A video demo showing 8 live 1080p RTSP streams being analyzed concurrently on a single low-power edge GPU with sub-5ms per-frame inference latency.
+              </p>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-400 italic truncate">"I don't just train your detector; I optimize it to run at sub-15ms..."</span>
+            <button onclick="copyText('I don\'t just train your detector; I optimize it to run at sub-15ms latency on edge hardware using TensorRT INT8, cutting your cloud inference bill by up to 70%.')" class="shrink-0 px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs font-mono transition-colors">
+              <i class="fa-regular fa-copy mr-1"></i> Copy Pitch
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 2: Video Analytics & MOT -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono uppercase px-2.5 py-1 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30">2. Video Analytics & Re-ID</span>
+              <span class="text-xs font-mono text-slate-400">$65–$110/hr Niche</span>
+            </div>
+            <h3 class="text-lg font-bold text-white">Multi-Object Tracking & Camera Hand-Off</h3>
+            <div>
+              <div class="text-[11px] font-mono uppercase text-slate-400 mb-1.5">High-Value Profile Keywords</div>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-purple-300">BoT-SORT / ByteTrack</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-purple-300">Cross-Camera Re-ID</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-purple-300">ArcFace Metric Learning</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-purple-300">Kalman Filtering</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-purple-300">FAISS Vector Search</span>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800/80">
+              <div class="text-[11px] font-mono uppercase text-emerald-400 font-semibold">Killer Portfolio Deliverable</div>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                A multi-camera retail/warehouse dashboard tracking individual global IDs across non-overlapping camera transitions with live dwell-time and KDE heatmap analytics.
+              </p>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-400 italic truncate">"End-to-end multi-camera video intelligence: persistent tracking..."</span>
+            <button onclick="copyText('End-to-end multi-camera video intelligence: persistent tracking, cross-camera Re-ID, and business event logic (dwell time, queue analysis, intrusion detection) delivered as a production service.')" class="shrink-0 px-3 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 text-xs font-mono transition-colors">
+              <i class="fa-regular fa-copy mr-1"></i> Copy Pitch
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 3: Spatial & 3D Vision -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono uppercase px-2.5 py-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">3. Spatial & 3D Metrology</span>
+              <span class="text-xs font-mono text-slate-400">$80–$130+/hr Niche</span>
+            </div>
+            <h3 class="text-lg font-bold text-white">3D Perception, Calibration & Industrial AOI</h3>
+            <div>
+              <div class="text-[11px] font-mono uppercase text-slate-400 mb-1.5">High-Value Profile Keywords</div>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-amber-300">Open3D</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-amber-300">Monocular Metric Depth</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-amber-300">Camera Calibration</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-amber-300">6-DoF Pose / PnP</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-amber-300">3D Gaussian Splatting</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-amber-300">PatchCore AOI</span>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800/80">
+              <div class="text-[11px] font-mono uppercase text-emerald-400 font-semibold">Killer Portfolio Deliverable</div>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                A live tool computing real-world metric distances (cm) and 3D oriented bounding boxes between forklifts and workers on a floor plane using a single calibrated camera.
+              </p>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-400 italic truncate">"Spatial AI and 3D metrology: single/stereo camera calibration..."</span>
+            <button onclick="copyText('Spatial AI and 3D metrology: single/stereo camera calibration, real-world metric distance measurement, 6-DoF pose estimation, and 3D Gaussian Splat scene reconstruction.')" class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-mono transition-colors">
+              <i class="fa-regular fa-copy mr-1"></i> Copy Pitch
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 4: Visual Agents & VLMs -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono uppercase px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">4. Multimodal Visual Agents</span>
+              <span class="text-xs font-mono text-slate-400">$70–$120+/hr Niche</span>
+            </div>
+            <h3 class="text-lg font-bold text-white">Zero-Shot Grounding & Fine-Tuned sVLMs</h3>
+            <div>
+              <div class="text-[11px] font-mono uppercase text-slate-400 mb-1.5">High-Value Profile Keywords</div>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-300">SAM 2 Video</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-300">Grounding DINO</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-300">Qwen2-VL QLoRA</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-300">vLLM Guided JSON</span>
+                <span class="px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-300">FiftyOne Active Learning</span>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800/80">
+              <div class="text-[11px] font-mono uppercase text-emerald-400 font-semibold">Killer Portfolio Deliverable</div>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                A natural-language surveillance monitor where typing "alert on red forklift without lights" creates a live zero-shot detection feed and exports schema-validated JSON alerts.
+              </p>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-400 italic truncate">"Zero-shot vision agents: describe any object, anomaly, or scene..."</span>
+            <button onclick="copyText('Zero-shot vision agents: describe any object, anomaly, or scene condition in natural language, and the system detects and tracks it without custom annotation overhead.')" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-mono transition-colors">
+              <i class="fa-regular fa-copy mr-1"></i> Copy Pitch
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- The Golden Freelancing Takeaway Banner -->
+      <div class="rounded-3xl bg-gradient-to-r from-emerald-950/60 via-slate-900 to-cyan-950/60 border border-emerald-500/40 p-6 sm:p-8 shadow-2xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="space-y-2 max-w-3xl">
+            <div class="inline-flex items-center gap-2 text-xs font-mono uppercase text-emerald-400">
+              <i class="fa-solid fa-crown"></i> The $100+/hr Proposal Transformation
+            </div>
+            <h3 class="text-xl sm:text-2xl font-bold text-white">Stop Bidding Like a Model Trainer. Bid Like a Systems Architect.</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Avoid describing your approach as <span class="line-through text-rose-400">"I will train a YOLO model on your data."</span> Clients hire engineers who solve the entire production bottleneck rather than leaving them with raw <code class="font-mono text-slate-200">.pt</code> weights in a repository.
+            </p>
+            <blockquote class="mt-4 p-4 rounded-xl bg-slate-950/90 border-l-4 border-emerald-400 text-sm text-emerald-100 font-medium leading-relaxed">
+              "I will design an automated pipeline that ingests your video feeds, filters false positives using tailored tracking logic, and deploys as a Dockerized TensorRT microservice delivering structured JSON alerts to your backend."
+            </blockquote>
+          </div>
+
+          <div class="shrink-0">
+            <button onclick="copyText('I will design an automated pipeline that ingests your video feeds, filters false positives using tailored tracking logic, and deploys as a Dockerized TensorRT microservice delivering structured JSON alerts to your backend.')" class="w-full lg:w-auto px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+              <i class="fa-regular fa-copy"></i> Copy Master Proposal Hook
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-800/80 py-8 mt-12 text-center text-xs text-slate-500 no-print">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <span>16-Week Advanced Computer Vision & Edge AI Engineering Roadmap • Built for High-Rate Freelancing</span>
+      <span class="font-mono text-slate-400">Progress saved locally in browser storage</span>
+    </div>
+  </footer>
+
+  <!-- Interactive JavaScript Logic -->
+  <script>
+    // Complete 16-Week Curriculum Dataset
+    const curriculumPhases = [
+      {
+        id: 1,
+        title: "Phase 1: High-Throughput Edge Deployment & C++ TensorRT",
+        weeksRange: "Weeks 1–4",
+        accent: "cyan",
+        hardware: "Local 6GB VRAM GPU",
+        goal: "Eliminate the Python GIL and CPU-to-GPU memory bottlenecks. Build a pure C++ inference engine that takes raw video streams and outputs detections at sub-5ms latency.",
+        svgData: {
+          trackATitle: "CUDA Memory & TensorRT C++ API",
+          trackABullets: [
+            "• cudaMallocHost, cudaMemcpyAsync & Streams",
+            "• nvinfer1::IBuilderConfig & Dynamic Profiles",
+            "• IInt8EntropyCalibrator2 & Ping-Pong Buffers"
+          ],
+          trackBTitle: "ONNX Surgery & Fused CUDA Kernels",
+          trackBBullets: [
+            "• onnx_graphsurgeon & EfficientNMS_TRT plugin",
+            "• Fused BGR->RGB + Letterbox + Norm .cu kernel",
+            "• INT8 activation clipping & FP16 layer fallback"
+          ],
+          delivTitle1: "Zero-Copy C++",
+          delivTitle2: "TensorRT INT8 Engine",
+          delivMetric: "<5ms Latency • -65% VRAM",
+          delivHw: "HW: Local 6GB VRAM GPU",
+          libs: ["CUDA C++", "nvinfer1", "nvonnxparser", "onnx_graphsurgeon", "Nsight Systems (nsys)", "trtexec", "Docker"],
+          integration: "Compile the surgically modified ONNX detector into a serialized TensorRT INT8 plan using C++ IInt8EntropyCalibrator2, feed it with double-buffered CUDA streams, and profile GPU starvation bubbles using Nsight Systems.",
+          pitch: "I don't just train your detector; I optimize it to run at sub-15ms latency on edge hardware using TensorRT INT8, cutting your cloud inference bill by up to 70%."
+        },
+        deliverable: {
+          repo: "tensorrt-zero-copy-engine",
+          summary: "A standalone C++20 repository with a Dockerized build environment executing zero-copy GPU pre-processing and INT8 TensorRT inference.",
+          flex: "Include a Markdown table in your README comparing Standard Python PyTorch (FP32) vs. ONNX Runtime Python vs. Your C++ TensorRT INT8 Engine (showing a typical 4x–6x FPS increase and ~65% VRAM reduction on the same hardware)."
+        },
+        weeks: [
+          {
+            week: 1,
+            title: "ONNX Graph Surgery vs. CUDA Memory Model",
+            trackA: "Pinned (page-locked) host memory (<code>cudaMallocHost</code>), asynchronous memory transfers (<code>cudaMemcpyAsync</code>), and CUDA Streams (<code>cudaStream_t</code>). Zero-copy memory mapping on unified memory architectures vs. discrete GPUs.",
+            trackB: "Exporting PyTorch detectors (YOLOv8/v11 or RT-DETR) to ONNX. Using <code>onnx-simplifier</code> and <code>onnx_graphsurgeon</code> to fold constants, slice out redundant post-processing nodes, and attach custom TensorRT plugins (like <code>EfficientNMS_TRT</code>)."
+          },
+          {
+            week: 2,
+            title: "TensorRT C++ API (nvinfer1) vs. Tensor Layout Math",
+            trackA: "Implementing <code>nvinfer1::ILogger</code>, parsing ONNX via <code>nvonnxparser</code>, configuring <code>IBuilderConfig</code> optimization profiles for dynamic batch sizes, and serializing <code>.engine</code> plan files.",
+            trackB: "Writing custom CUDA kernels (<code>.cu</code>) for image preprocessing—fusing BGR-to-RGB conversion, bilinear resizing, letterbox padding, and mean/std normalization into a single GPU pass instead of using CPU <code>cv::dnn::blobFromImage</code>."
+          },
+          {
+            week: 3,
+            title: "INT8 Calibration vs. Quantization Error Analysis",
+            trackA: "Implementing <code>nvinfer1::IInt8EntropyCalibrator2</code> in C++. Generating calibration cache tables from a representative 500-image validation dataset.",
+            trackB: "Analyzing activation distributions, identifying layers sensitive to INT8 clipping (typically final regression heads or SiLU activations), and enforcing mixed precision (FP16 fallback on sensitive nodes) to preserve mAP within 0.5% of FP32."
+          },
+          {
+            week: 4,
+            title: "Multi-Stream Double Buffering & Benchmarking",
+            trackA: "Ping-pong (double-buffered) CUDA streams so frame <em>t+1</em> is pre-processed and copied while frame <em>t</em> is executing inference on Tensor Cores.",
+            trackB: "Benchmarking with <code>nsys</code> (Nsight Systems) and <code>trtexec</code> to eliminate GPU starvation bubbles and document p99 latency."
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: "Phase 2: Multi-Camera Tracking (MOT), Re-ID & Video Analytics",
+        weeksRange: "Weeks 5–8",
+        accent: "purple",
+        hardware: "Local 6GB VRAM GPU",
+        goal: "Process 4 to 8 simultaneous RTSP video feeds, maintain stable object IDs through heavy occlusion, and re-identify targets moving between non-overlapping cameras.",
+        svgData: {
+          trackATitle: "DeepStream Mux & FAISS GPU Cascade",
+          trackABullets: [
+            "• nvv4l2decoder -> nvstreammux -> nvinfer",
+            "• C++ Jonker-Volgenant (lapjv) linear matching",
+            "• Secondary TRT Re-ID + FAISS cosine gallery"
+          ],
+          trackBTitle: "8-D Kalman Filter, BoT-SORT & OSNet",
+          trackBBullets: [
+            "• 8-D Kalman state space & Mahalanobis gating",
+            "• Optical flow / ORB camera motion compensation",
+            "• ArcFace / Triplet Re-ID & EMA gallery update"
+          ],
+          delivTitle1: "4-Stream Cross-Camera",
+          delivTitle2: "Re-ID & Dwell Tracker",
+          delivMetric: "120+ Total FPS • Global IDs",
+          delivHw: "HW: Local 6GB VRAM GPU",
+          libs: ["NVIDIA DeepStream", "GStreamer", "Eigen C++", "lapjv", "FAISS", "OSNet / FastReID", "BoT-SORT", "WebSockets"],
+          integration: "Feed 4 synchronized H.264 RTSP streams through DeepStream/GStreamer into your cascaded Detector + OSNet Re-ID TensorRT engines, associate trajectories via C++ BoT-SORT, and stream JSON zone events.",
+          pitch: "End-to-end multi-camera video intelligence: persistent tracking, cross-camera Re-ID, and business event logic (dwell time, queue analysis, intrusion detection) delivered as a production service."
+        },
+        deliverable: {
+          repo: "multicam-reid-analytics-engine",
+          summary: "A multi-camera retail/traffic analytics microservice processing 4 synchronized camera views with cross-camera identity hand-off.",
+          flex: "Record a split-screen demo showing a person or vehicle walking out of Camera 1's field of view and entering Camera 2 ten seconds later, immediately regaining their exact Global ID (ID #42) with live dwell-time timers rendered above their bounding box."
+        },
+        weeks: [
+          {
+            week: 5,
+            title: "GStreamer / DeepStream vs. State Estimation (Kalman Filters)",
+            trackA: "Building hardware-accelerated video decoding pipelines (<code>nvv4l2decoder</code> -> <code>nvstreammux</code> -> <code>nvinfer</code>). Understanding batched metadata (<code>NvDsBatchMeta</code>) in DeepStream or custom C++ GStreamer <code>appsink</code> queues.",
+            trackB: "Deriving the 8-dimensional state space Kalman Filter <code>[u, v, γ, h, u̇, v̇, γ̇, ḣ]</code> used in ByteTrack and BoT-SORT. Implementing Mahalanobis distance gating in C++ with <code>Eigen</code>."
+          },
+          {
+            week: 6,
+            title: "Two-Stage Hungarian Matching vs. Camera Motion Compensation (CMC)",
+            trackA: "Implementing the Jonker-Volgenant / Hungarian linear assignment algorithm (<code>lapjv</code>) in C++ for sub-millisecond cost-matrix matching.",
+            trackB: "Handling moving or vibrating cameras via sparse optical flow (Lucas-Kanade) or ORB feature registration to warp predicted Kalman bounding boxes before IoU association (BoT-SORT architecture)."
+          },
+          {
+            week: 7,
+            title: "Metric Learning Embeddings vs. Vector Similarity Search",
+            trackA: "Running a secondary TensorRT engine in cascade (Primary Detector crops bounding boxes directly in GPU memory -> Secondary Re-ID Engine extracts 512-D embeddings). Integrating FAISS (or a ring-buffer cosine similarity gallery) for sub-millisecond identity lookups.",
+            trackB: "Training/exporting lightweight Re-ID backbones (OSNet, FastReID) using Triplet Loss and ArcFace Loss. Implementing Exponential Moving Average (EMA) feature gallery updates to handle lighting and pose changes."
+          },
+          {
+            week: 8,
+            title: "Spatial Business Logic & RTSP Output Streaming",
+            trackA: "Encoding annotated frames back to H.264 RTSP via <code>nvv4l2h264enc</code> and streaming structured JSON events (zone entry, dwell time, trajectory vectors) over WebSockets/Kafka.",
+            trackB: "Point-in-polygon ray-casting, line-segment intersection math for directional counting, and kernel density estimation (KDE) for live floor-plane heatmaps."
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: "Phase 3: 3D Computer Vision, Spatial Geometry & Metrology",
+        weeksRange: "Weeks 9–12",
+        accent: "amber",
+        hardware: "Local 6GB VRAM GPU",
+        goal: "Bridge 2D pixel coordinates to real-world 3D metric coordinates (X, Y, Z in meters/millimeters). Unlocks robotics perception, warehouse logistics, and industrial measurement contracts.",
+        svgData: {
+          trackATitle: "C++ Calibration, TRT Depth & 3DGS",
+          trackABullets: [
+            "• OpenCV ChArUco calibrateCamera & GPU remap",
+            "• TRT Depth-Anything-V2 FP16 + CUDA 3D projection",
+            "• Sub-pixel Zernike/Steger edges & gsplat SfM"
+          ],
+          trackBTitle: "PnP RANSAC, Open3D & PatchCore AOI",
+          trackBBullets: [
+            "• Intrinsics K, Homography H & solvePnPRansac",
+            "• Open3D RANSAC floor plane & DBSCAN 3D boxes",
+            "• PatchCore memory-bank surface defect localization"
+          ],
+          delivTitle1: "Single-Camera 3D Metric",
+          delivTitle2: "Clearance Monitor",
+          delivMetric: "cm-Level 3D Accuracy",
+          delivHw: "HW: Local 6GB VRAM GPU",
+          libs: ["OpenCV C++", "Open3D", "Depth-Anything-V2", "CUDA PointCloud", "PatchCore", "COLMAP", "gsplat"],
+          integration: "Combine camera intrinsic/extrinsic floor calibration with TensorRT Depth-Anything-V2 metric depth maps, unproject pixels into an Open3D point cloud, and compute oriented 3D bounding box clearances in real time.",
+          pitch: "Spatial AI and 3D metrology: single/stereo camera calibration, real-world metric distance measurement, 6-DoF pose estimation, and 3D Gaussian Splat scene reconstruction."
+        },
+        deliverable: {
+          repo: "spatial-3d-clearance-monitor",
+          summary: "A single-camera Spatial Logistics & Clearance Monitor computing real-world metric distances and 3D bounding boxes.",
+          flex: "Using a single calibrated video feed (plus TensorRT Depth-Anything-V2 and floor-plane homography), draw 3D oriented bounding boxes around moving forklifts/workers and compute real-time metric distances (in centimeters) between them, triggering an alert when clearance drops below 1.5 meters."
+        },
+        weeks: [
+          {
+            week: 9,
+            title: "Camera Projective Geometry vs. Sub-Pixel Calibration",
+            trackA: "OpenCV C++ camera calibration pipeline (<code>cv::calibrateCamera</code>, ChArUco boards), lens radial/tangential distortion correction (<code>cv::initUndistortRectifyMap</code>), and remapping on GPU.",
+            trackB: "Projective geometry fundamentals: Intrinsic matrix <strong>K</strong>, Extrinsic matrix <strong>[R | t]</strong>, Homography <strong>H</strong> for planar floor mapping, and Perspective-n-Point (PnP) with RANSAC (<code>cv::solvePnPRansac</code>) for 6-DoF object pose estimation."
+          },
+          {
+            week: 10,
+            title: "Monocular Metric Depth & Stereo vs. Point Cloud Processing",
+            trackA: "Exporting Depth-Anything-V2 (Metric) or FoundationStereo to TensorRT FP16. Projecting 2D depth maps + RGB into 3D point clouds using camera intrinsics in CUDA.",
+            trackB: "Open3D C++/Python API: Voxel downsampling, Statistical Outlier Removal (SOR), RANSAC ground-plane segmentation, and DBSCAN 3D clustering to fit oriented 3D bounding boxes around physical objects."
+          },
+          {
+            week: 11,
+            title: "Classical Sub-Pixel Metrology vs. Anomaly Detection",
+            trackA: "Sub-pixel edge extraction (Zernike moments / Steger's line algorithm) and frequency-domain surface filtering (2D FFT) for high-precision industrial inspection.",
+            trackB: "Implementing PatchCore (memory-bank feature extraction from intermediate ResNet/WideResNet layers) for industrial surface defect localization trained purely on normal/good samples."
+          },
+          {
+            week: 12,
+            title: "3D Gaussian Splatting (3DGS) & Scene Reconstruction",
+            trackA: "Running COLMAP structure-from-motion (SfM) to extract camera poses from video and training a real-time 3D Gaussian Splat (<code>gsplat</code>).",
+            trackB: "Understanding anisotropic 3D Gaussians, covariance matrix projection to 2D image planes, and differentiable tile rasterization for digital-twin inspection."
+          }
+        ]
+      },
+      {
+        id: 4,
+        title: "Phase 4: Vision-Language Models (VLMs) & Zero-Shot Agents",
+        weeksRange: "Weeks 13–16",
+        accent: "emerald",
+        hardware: "Local 6GB Edge Trigger + 24GB Cloud GPU Burst (NVIDIA L4)",
+        goal: "Build open-vocabulary vision pipelines and fine-tune Small Vision-Language Models (sVLMs) that let clients query video streams in plain English and receive structured JSON outputs.",
+        svgData: {
+          trackATitle: "Edge-Cloud Queue, SAM 2 TRT & vLLM",
+          trackABullets: [
+            "• 30 FPS C++ edge trigger -> Redis/ZeroMQ queue",
+            "• SAM 2 TensorRT encoder & FIFO memory bank",
+            "• vLLM / Outlines guided JSON schema enforcement"
+          ],
+          trackBTitle: "Grounding DINO, Qwen2-VL & Active Loop",
+          trackBBullets: [
+            "• Grounding DINO + Florence-2 cross-modal grounding",
+            "• Qwen2-VL-2B/7B QLoRA fine-tuning on custom VQA",
+            "• FiftyOne + CLIP/UMAP embedding active learning"
+          ],
+          delivTitle1: "Zero-Shot Natural Language",
+          delivTitle2: "Surveillance & Auto-Labeler",
+          delivMetric: "100% Schema-Valid JSON",
+          delivHw: "HW: 6GB Local + 24GB L4 Burst",
+          libs: ["Grounding DINO", "SAM 2", "Qwen2-VL", "QLoRA / PEFT", "vLLM", "Outlines JSON", "FiftyOne", "Redis / ZeroMQ"],
+          integration: "Run a lightweight 30 FPS C++ TensorRT motion/object trigger locally that pushes keyframes over Redis to a vLLM/SAM 2 worker, returning schema-validated JSON alerts and auto-labeled YOLO datasets.",
+          pitch: "Zero-shot vision agents: describe any object, anomaly, or scene condition in natural language, and the system detects and tracks it without custom annotation overhead."
+        },
+        deliverable: {
+          repo: "zero-shot-vlm-surveillance-agent",
+          summary: "An Open-Vocabulary Industrial Safety & Auto-Labeling Agent with natural-language rules and automatic dataset distillation.",
+          flex: "A web dashboard where a user types a natural-language rule (e.g., 'Alert if a person enters the loading zone without a high-visibility vest and extract the timestamp and license plate into JSON'). Show it working zero-shot on live video, plus a toggle that auto-exports high-confidence crops to train a tiny distilled TensorRT model automatically."
+        },
+        weeks: [
+          {
+            week: 13,
+            title: "Open-Vocabulary Grounding vs. Hybrid Edge-Cloud Routing",
+            trackA: "Designing a two-tier cascade architecture: A lightweight local C++ TensorRT motion/object trigger running at 30 FPS on the edge that selectively pushes keyframes to a heavier VLM worker queue (via Redis/ZeroMQ).",
+            trackB: "Grounding DINO, Florence-2, and YOLO-World. Understanding cross-modality attention between text token embeddings and multi-scale image features."
+          },
+          {
+            week: 14,
+            title: "Promptable Video Segmentation (SAM 2) vs. Memory Attention",
+            trackA: "Compiling SAM 2 image encoders and mask decoders to TensorRT/ONNX. Managing the FIFO memory bank tensor across video frames without leaking VRAM.",
+            trackB: "Using Grounding DINO text prompts to generate bounding-box prompts for SAM 2, enabling zero-shot pixel-accurate video tracking of arbitrary custom objects."
+          },
+          {
+            week: 15,
+            title: "sVLM Fine-Tuning (LoRA/QLoRA) vs. Structured Output Enforcement",
+            trackA: "Serving quantized VLMs (AWQ / GPTQ / GGUF) using <code>vLLM</code> or <code>TensorRT-LLM</code> with guided decoding (Outlines / JSON Schema enforcement) so the model outputs strictly valid JSON.",
+            trackB: "Fine-tuning <strong>Qwen2-VL-2B/7B</strong> or <strong>PaliGemma 2</strong> using QLoRA on a custom multi-image visual question-answering dataset (e.g., complex industrial gauges, PPE compliance rules, or logistics damage reports)."
+          },
+          {
+            week: 16,
+            title: "Automated Data Engine & Active Learning Loop",
+            trackA: "Building an automated auto-labeling CLI pipeline that takes raw unlabeled client video, runs Grounding DINO + SAM 2, and exports ready-to-train COCO/YOLO datasets.",
+            trackB: "Using FiftyOne and embedding visualization (UMAP/CLIP embeddings) to automatically flag low-confidence edge cases and label errors for active learning."
+          }
+        ]
+      }
+    ];
+
+    // State management
+    let currentDiagramPhase = 1;
+    const STORAGE_KEY = "cv_edge_curriculum_completed_weeks_v1";
+    let completedWeeks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+    // Toast helper
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      const toastMsg = document.getElementById("toast-message");
+      toastMsg.textContent = msg;
+      toast.classList.remove("translate-y-20", "opacity-0");
+      setTimeout(() => {
+        toast.classList.add("translate-y-20", "opacity-0");
+      }, 2400);
+    }
+
+    // Clipboard helper using execCommand fallback for iframe compatibility
+    function copyText(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Pitch copied to clipboard!");
+      } catch (err) {
+        showToast("Failed to copy text");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function copyInspectorPitch() {
+      const phaseObj = curriculumPhases[(currentDiagramPhase === 0 ? 1 : currentDiagramPhase) - 1];
+      copyText(phaseObj.svgData.pitch);
+    }
+
+    // Highlight 15-hour split cards
+    function highlightTrackCard(track) {
+      ['A', 'B', 'C'].forEach(t => {
+        const el = document.getElementById(`track-card-${t}`);
+        el.classList.remove('glow-cyan', 'glow-purple', 'glow-emerald', 'scale-[1.02]');
+      });
+      const target = document.getElementById(`track-card-${track}`);
+      const glowClass = track === 'A' ? 'glow-cyan' : track === 'B' ? 'glow-purple' : 'glow-emerald';
+      target.classList.add(glowClass, 'scale-[1.02]');
+    }
+
+    // Interactive Diagram Phase Switcher
+    function selectDiagramPhase(phaseNum) {
+      currentDiagramPhase = phaseNum;
+
+      // Update Tab Buttons
+      for (let i = 0; i <= 4; i++) {
+        const btn = document.getElementById(`diag-btn-${i}`);
+        if (i === phaseNum) {
+          btn.className = "diag-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-cyan-500 text-slate-950 shadow";
+        } else {
+          btn.className = "diag-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white";
+        }
+      }
+
+      // Highlight Top Pipeline Cards
+      const activeTarget = phaseNum === 0 ? 1 : phaseNum;
+      for (let i = 1; i <= 4; i++) {
+        const card = document.getElementById(`pipeline-node-${i}`);
+        if (phaseNum === 0 || i === activeTarget) {
+          card.classList.remove("border-slate-800", "opacity-60");
+          card.classList.add("border-cyan-500/70");
+        } else {
+          card.classList.remove("border-cyan-500/70");
+          card.classList.add("border-slate-800", "opacity-60");
+        }
+      }
+
+      // Populate SVG & Inspector for activeTarget
+      const p = curriculumPhases[activeTarget - 1];
+      document.getElementById("svg-trackA-title").textContent = p.svgData.trackATitle;
+      document.getElementById("svg-trackA-b1").textContent = p.svgData.trackABullets[0];
+      document.getElementById("svg-trackA-b2").textContent = p.svgData.trackABullets[1];
+      document.getElementById("svg-trackA-b3").textContent = p.svgData.trackABullets[2];
+
+      document.getElementById("svg-trackB-title").textContent = p.svgData.trackBTitle;
+      document.getElementById("svg-trackB-b1").textContent = p.svgData.trackBBullets[0];
+      document.getElementById("svg-trackB-b2").textContent = p.svgData.trackBBullets[1];
+      document.getElementById("svg-trackB-b3").textContent = p.svgData.trackBBullets[2];
+
+      document.getElementById("svg-deliv-title1").textContent = p.svgData.delivTitle1;
+      document.getElementById("svg-deliv-title2").textContent = p.svgData.delivTitle2;
+      document.getElementById("svg-deliv-metric").textContent = p.svgData.delivMetric;
+      document.getElementById("svg-deliv-hw").textContent = p.svgData.delivHw;
+
+      document.getElementById("inspector-badge").textContent = `Phase ${p.id} Inspector (${p.weeksRange})`;
+      document.getElementById("inspector-heading").textContent = p.title.replace(`Phase ${p.id}: `, "");
+      document.getElementById("inspector-integration").textContent = p.svgData.integration;
+      document.getElementById("inspector-pitch").textContent = `"${p.svgData.pitch}"`;
+
+      const libsContainer = document.getElementById("inspector-libs");
+      libsContainer.innerHTML = p.svgData.libs
+        .map(lib => `<span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-800 font-mono text-[11px] text-cyan-300">${lib}</span>`)
+        .join("");
+    }
+
+    function stepDiagramPhase(dir) {
+      let base = currentDiagramPhase === 0 ? 1 : currentDiagramPhase;
+      base += dir;
+      if (base < 1) base = 4;
+      if (base > 4) base = 1;
+      selectDiagramPhase(base);
+    }
+
+    function focusInspectorBranch(branch) {
+      const label = branch === 'A' ? 'Track A (Systems & C++)' : branch === 'B' ? 'Track B (Algorithms & Models)' : 'Capstone Deliverable';
+      showToast(`Inspecting ${label} — Phase ${currentDiagramPhase === 0 ? 1 : currentDiagramPhase}`);
+    }
+
+    // Render Detailed 16-Week Breakdown
+    function renderPhases() {
+      const container = document.getElementById("phases-container");
+      container.innerHTML = curriculumPhases.map(phase => {
+        const phaseWeeks = phase.weeks.map(w => w.week);
+        const doneCount = phaseWeeks.filter(w => completedWeeks.includes(w)).length;
+
+        return `
+          <div class="rounded-3xl bg-slate-900/85 border border-slate-800/90 overflow-hidden shadow-xl">
+            <!-- Phase Header Banner -->
+            <div class="p-6 sm:p-8 bg-slate-950/70 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="space-y-2 max-w-3xl">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-mono uppercase px-2.5 py-1 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-semibold">${phase.weeksRange}</span>
+                  <span class="text-xs font-mono px-2.5 py-1 rounded bg-slate-900 text-slate-300 border border-slate-800"><i class="fa-solid fa-microchip mr-1 text-cyan-400"></i>${phase.hardware}</span>
+                  <span class="text-xs font-mono px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">${doneCount}/4 Weeks Completed</span>
+                </div>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-white">${phase.title}</h3>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed"><strong>Phase Goal:</strong> ${phase.goal}</p>
+              </div>
+
+              <button onclick="togglePhaseBody(${phase.id})" class="self-start lg:self-center shrink-0 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono text-slate-200 flex items-center gap-2 transition-colors no-print">
+                <span id="phase-toggle-label-${phase.id}">Collapse Phase</span>
+                <i id="phase-toggle-icon-${phase.id}" class="fa-solid fa-chevron-up"></i>
+              </button>
+            </div>
+
+            <!-- Collapsible Weeks & Deliverable Body -->
+            <div id="phase-body-${phase.id}" class="p-6 sm:p-8 space-y-6">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                ${phase.weeks.map(w => {
+                  const isChecked = completedWeeks.includes(w.week);
+                  return `
+                    <div class="rounded-2xl p-5 bg-slate-950/80 border ${isChecked ? 'border-emerald-500/50 bg-emerald-950/10' : 'border-slate-800/90'} flex flex-col justify-between transition-all">
+                      <div class="space-y-4">
+                        <div class="flex items-start justify-between gap-3 border-b border-slate-800/80 pb-3">
+                          <div>
+                            <span class="text-[11px] font-mono uppercase tracking-wider text-cyan-400 font-bold">Week ${w.week} Parallel Sprint</span>
+                            <h4 class="text-base font-bold text-white mt-0.5">${w.title}</h4>
+                          </div>
+                          <label class="flex items-center gap-2 cursor-pointer select-none shrink-0 bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg hover:border-emerald-400 transition-colors no-print">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleWeekComplete(${w.week})" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+                            <span class="text-[11px] font-mono ${isChecked ? 'text-emerald-400 font-bold' : 'text-slate-400'}">${isChecked ? 'Done' : 'Mark'}</span>
+                          </label>
+                        </div>
+
+                        <!-- Track A Box -->
+                        <div class="p-3.5 rounded-xl bg-slate-900/90 border-l-4 border-cyan-400 space-y-1">
+                          <div class="flex items-center justify-between text-[11px] font-mono text-cyan-300 font-semibold">
+                            <span>TRACK A • SYSTEMS & RUNTIME</span>
+                            <span>6 hrs</span>
+                          </div>
+                          <p class="text-xs text-slate-300 leading-relaxed">${w.trackA}</p>
+                        </div>
+
+                        <!-- Track B Box -->
+                        <div class="p-3.5 rounded-xl bg-slate-900/90 border-l-4 border-purple-400 space-y-1">
+                          <div class="flex items-center justify-between text-[11px] font-mono text-purple-300 font-semibold">
+                            <span>TRACK B • MODELS & MATH</span>
+                            <span>6 hrs</span>
+                          </div>
+                          <p class="text-xs text-slate-300 leading-relaxed">${w.trackB}</p>
+                        </div>
+                      </div>
+
+                      <div class="mt-4 pt-3 border-t border-slate-800/60 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                        <span><i class="fa-solid fa-code-merge text-emerald-400 mr-1"></i>Weekend Integration Sprint: 3 hrs</span>
+                        <span>Total: 15 hrs</span>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+
+              <!-- Phase Portfolio Capstone Banner -->
+              <div class="rounded-2xl bg-gradient-to-r from-emerald-950/40 via-slate-900 to-slate-950 border border-emerald-500/40 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="space-y-2 max-w-3xl">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-mono uppercase px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">Phase ${phase.id} Capstone Deliverable</span>
+                    <code class="text-xs font-mono text-white bg-slate-950 px-2.5 py-0.5 rounded border border-slate-800"><i class="fa-brands fa-github mr-1.5 text-slate-400"></i>${phase.deliverable.repo}</code>
+                  </div>
+                  <h4 class="text-lg font-bold text-white">${phase.deliverable.summary}</h4>
+                  <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    <strong class="text-emerald-300">The Portfolio Flex:</strong> ${phase.deliverable.flex}
+                  </p>
+                </div>
+
+                <div class="shrink-0 flex flex-col sm:flex-row lg:flex-col gap-2">
+                  <button onclick="copyText('${phase.svgData.pitch.replace(/'/g, "\\'")}')" class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-mono font-semibold transition-colors flex items-center justify-center gap-2">
+                    <i class="fa-regular fa-copy"></i> Copy Phase ${phase.id} Freelance Pitch
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function togglePhaseBody(phaseId) {
+      const body = document.getElementById(`phase-body-${phaseId}`);
+      const label = document.getElementById(`phase-toggle-label-${phaseId}`);
+      const icon = document.getElementById(`phase-toggle-icon-${phaseId}`);
+      if (body.classList.contains("hidden")) {
+        body.classList.remove("hidden");
+        label.textContent = "Collapse Phase";
+        icon.className = "fa-solid fa-chevron-up";
+      } else {
+        body.classList.add("hidden");
+        label.textContent = "Expand Phase";
+        icon.className = "fa-solid fa-chevron-down";
+      }
+    }
+
+    function expandAllPhases(expand) {
+      for (let i = 1; i <= 4; i++) {
+        const body = document.getElementById(`phase-body-${i}`);
+        const label = document.getElementById(`phase-toggle-label-${i}`);
+        const icon = document.getElementById(`phase-toggle-icon-${i}`);
+        if (expand) {
+          body.classList.remove("hidden");
+          label.textContent = "Collapse Phase";
+          icon.className = "fa-solid fa-chevron-up";
+        } else {
+          body.classList.add("hidden");
+          label.textContent = "Expand Phase";
+          icon.className = "fa-solid fa-chevron-down";
+        }
+      }
+    }
+
+    function toggleWeekComplete(weekNum) {
+      const idx = completedWeeks.indexOf(weekNum);
+      if (idx > -1) {
+        completedWeeks.splice(idx, 1);
+      } else {
+        completedWeeks.push(weekNum);
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(completedWeeks));
+      updateGlobalProgress();
+      renderPhases();
+    }
+
+    function resetProgress() {
+      completedWeeks = [];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(completedWeeks));
+      updateGlobalProgress();
+      renderPhases();
+      showToast("Curriculum progress reset");
+    }
+
+    function updateGlobalProgress() {
+      const count = completedWeeks.length;
+      const pct = Math.round((count / 16) * 100);
+      document.getElementById("global-progress-bar").style.width = `${pct}%`;
+      document.getElementById("global-progress-text").textContent = `${count}/16 Wks (${pct}%)`;
+    }
+
+    // Initialize on load
+    window.onload = function () {
+      renderPhases();
+      selectDiagramPhase(1);
+      updateGlobalProgress();
+    };
+  </script>
+</body>
+</html>
