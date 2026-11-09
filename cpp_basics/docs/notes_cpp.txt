@@ -1,0 +1,19 @@
+Step 2: Understand the Lifecycle of Heap Memory and Its 3 Big Failures
+
+When you work on the heap, the operating system gives you full responsibility. You must understand the 3 common failures:
+
+1. Memory Leak
+
+You request memory from the operating system on the heap, but you never release it when you are done.
+In a video pipeline running at 30 frames per second, if you leak 6.22 Megabytes on every frame, your program consumes roughly 186 Megabytes of RAM every single second.
+Within a few minutes, the operating system runs out of memory and kills your application.
+
+2. Dangling Pointer
+
+You release the memory back to the operating system, but your pointer variable still holds the numeric address of that released memory.
+If you attempt to read or write through that pointer after releasing the memory, the program will either read corrupted data or crash immediately with a segmentation fault.
+
+3. Double Free
+
+You tell the operating system to release the memory at an address, and then later in the program, you tell the operating system to release that same address a second time.
+The operating system detects that this block is already free and terminates the program immediately.
