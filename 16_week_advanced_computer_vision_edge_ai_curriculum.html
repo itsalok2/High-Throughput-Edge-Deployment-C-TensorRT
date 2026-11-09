@@ -110,6 +110,7 @@
         <a href="#overview" class="hover:text-cyan-400 transition-colors">Time Split & Hardware</a>
         <a href="#interactive-diagram" class="hover:text-cyan-400 transition-colors">Architecture Graph</a>
         <a href="#comparison-matrix" class="hover:text-cyan-400 transition-colors">Phase Matrix</a>
+        <a href="#phase-0" class="hover:text-amber-400 text-amber-300/90 font-semibold transition-colors"><i class="fa-solid fa-bridge mr-1 text-amber-400"></i>Phase 0: C++ Bridge</a>
         <a href="#weekly-curriculum" class="hover:text-cyan-400 transition-colors">16-Week Breakdown</a>
         <a href="#freelance-playbook" class="hover:text-cyan-400 transition-colors">Freelance Playbook</a>
       </nav>
@@ -629,6 +630,349 @@
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- 3.5 PHASE 0: FOUNDATIONAL C++ SYSTEMS & MEMORY BRIDGE (PYTHON TO C++ SYSTEMS) -->
+    <section id="phase-0" class="space-y-8">
+      <div class="relative rounded-3xl bg-gradient-to-b from-slate-900/95 via-slate-900 to-slate-950 border border-amber-500/40 p-6 sm:p-10 overflow-hidden shadow-2xl">
+        <div class="absolute -top-24 -right-24 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 space-y-4 max-w-4xl">
+          <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-amber-300 bg-amber-950/60 border border-amber-500/40 px-3 py-1 rounded-full">
+            <i class="fa-solid fa-bridge text-amber-400"></i> Essential Prerequisite Runway • 3–4 Weeks • Python-to-C++ Systems
+          </div>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            Phase 0: The <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-cyan-400">C++ Systems &amp; Memory Foundations</span> for Vision
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            Week 1 of this curriculum drops directly into asynchronous CUDA streams, page-locked pinned memory (<code class="text-cyan-300 font-mono text-xs">cudaMallocHost</code>), and implementing C++ abstract classes (<code class="text-cyan-300 font-mono text-xs">nvinfer1::ILogger</code>). If your background is primarily in Python, you will hit an immediate wall of compiler errors and segmentation faults.
+          </p>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            This prerequisite bridge extracts <strong>only the 5 non-negotiable C++ concepts</strong> needed to succeed in Week 1 through Week 16. Each topic is broken down into fine-grained fields: <em>Concept</em>, <em>Objective</em>, <em>Utility</em>, and <em>Purpose ("Why learning it &amp; how it helps")</em>.
+          </p>
+        </div>
+
+        <!-- 5 Essential Fine-Grained Modules Grid -->
+        <div class="mt-10 space-y-6">
+
+          <!-- MODULE 0.1 -->
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-6 sm:p-7 space-y-5 hover:border-amber-500/40 transition-all">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono font-bold flex items-center justify-center text-sm">0.1</span>
+                <div>
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-semibold">Memory Architecture</span>
+                  <h3 class="text-lg font-bold text-white">Stack vs. Heap, Memory Addresses &amp; Raw Pointer Mechanics</h3>
+                </div>
+              </div>
+              <span class="text-xs font-mono px-2.5 py-1 rounded bg-slate-900 text-slate-300 border border-slate-800 self-start sm:self-center">Prerequisite for Week 1 CUDA Allocations</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-cyan-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-brain"></i> Core Concept
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  In Python, every variable is a reference-counted PyObject stored in managed memory. In C++, memory is divided into two distinct regions:
+                  <strong>The Stack</strong> (ultra-fast, fixed-size, LIFO, variables are automatically destroyed when exiting scope <code class="text-cyan-300 font-mono">{ }</code>) and 
+                  <strong>The Heap</strong> (dynamic, manually requested memory via <code class="text-cyan-300 font-mono">malloc</code>/new, persistent until explicitly released).
+                  A <strong>pointer</strong> (<code class="text-cyan-300 font-mono">Type*</code>) is simply an integer variable that holds the physical RAM address of another variable. The address-of operator (<code class="text-cyan-300 font-mono">&amp;</code>) gets an address; the dereference operator (<code class="text-cyan-300 font-mono">*</code>) reads or writes the value stored at that address.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-emerald-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-bullseye"></i> Concrete Objective (What You Must Write)
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  Be able to allocate a 1D continuous array of <code class="text-emerald-300 font-mono">float</code> elements on the heap, navigate it using pointer arithmetic (<code class="text-emerald-300 font-mono">float* ptr; ptr + i</code>), pass it to a processing function by reference (<code class="text-emerald-300 font-mono">const std::vector&lt;float&gt;&amp;</code>) without copying, and explain why passing a 1080p image by value (<code class="text-rose-400 font-mono">void process(cv::Mat img)</code>) causes a massive frame-rate drop.
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-purple-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-gears"></i> Utility in Computer Vision
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  Every video frame is just a 1D sequence of bytes in memory (<code class="text-purple-300 font-mono">uchar* data = frame.data;</code>). When interfacing OpenCV with NVIDIA CUDA (<code class="text-purple-300 font-mono">cudaMalloc</code>) or TensorRT (<code class="text-purple-300 font-mono">void* bindings[]</code>), there are no high-level objects. You pass raw memory addresses directly to the GPU driver.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-xl bg-amber-950/20 border border-amber-500/30 space-y-1.5">
+                <div class="text-amber-400 font-mono uppercase text-[10px] font-bold flex items-center gap-1.5">
+                  <i class="fa-solid fa-lightbulb"></i> Purpose: Why Learn It &amp; How It Helps You
+                </div>
+                <p class="text-slate-200 leading-relaxed">
+                  <strong>Why:</strong> GPUs do not understand Python classes, dictionaries, or dynamic types. They only accept raw base memory addresses and byte offsets.
+                  <br><strong>How it helps:</strong> Understanding pointers eliminates the #1 fear in C++. Once you realize a pointer is just an index into RAM, passing image buffers to TensorRT or CUDA in Week 1 becomes simple arithmetic instead of black magic.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODULE 0.2 -->
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-6 sm:p-7 space-y-5 hover:border-amber-500/40 transition-all">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono font-bold flex items-center justify-center text-sm">0.2</span>
+                <div>
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-semibold">Memory Safety &amp; Lifetime</span>
+                  <h3 class="text-lg font-bold text-white">RAII &amp; Smart Pointers (<code class="text-amber-300 font-mono">std::unique_ptr</code>, <code class="text-amber-300 font-mono">std::shared_ptr</code>)</h3>
+                </div>
+              </div>
+              <span class="text-xs font-mono px-2.5 py-1 rounded bg-slate-900 text-slate-300 border border-slate-800 self-start sm:self-center">Prerequisite for TensorRT Runtime Lifecycle</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-cyan-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-brain"></i> Core Concept
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  In old C and C++98, every <code class="text-rose-400 font-mono">malloc()</code> or <code class="text-rose-400 font-mono">new</code> required a manual <code class="text-rose-400 font-mono">free()</code> or <code class="text-rose-400 font-mono">delete</code>. If an exception occurred or a function returned early, memory leaked permanently.
+                  <strong>RAII (Resource Acquisition Is Initialization)</strong> is C++'s greatest design pattern: wrap heap resources inside a lightweight stack object. When the stack object goes out of scope, its <em>destructor</em> runs automatically and frees the heap memory.
+                  <code class="text-cyan-300 font-mono">std::unique_ptr&lt;T&gt;</code> provides exclusive ownership with zero runtime cost.
+                  <code class="text-cyan-300 font-mono">std::shared_ptr&lt;T&gt;</code> provides atomic reference counting when multiple threads need access to the same resource.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-emerald-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-bullseye"></i> Concrete Objective (What You Must Write)
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  Instantiate objects using <code class="text-emerald-300 font-mono">std::make_unique&lt;T&gt;()</code> instead of raw <code class="text-rose-400 font-mono">new</code>. Write a custom deleter lambda for C-style API objects (like <code class="text-emerald-300 font-mono">cudaFree</code> or TensorRT <code class="text-emerald-300 font-mono">destroy()</code>) so that GPU resources automatically clean themselves up even if a segmentation or CUDA error occurs.
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-purple-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-gears"></i> Utility in Computer Vision
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  TensorRT execution contexts (<code class="text-purple-300 font-mono">nvinfer1::IExecutionContext</code>), CUDA memory pointers, and GStreamer pipeline instances must never be leaked. Wrapping them in <code class="text-purple-300 font-mono">std::unique_ptr</code> guarantees that closing a camera stream immediately flushes VRAM without needing to restart the entire application.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-xl bg-amber-950/20 border border-amber-500/30 space-y-1.5">
+                <div class="text-amber-400 font-mono uppercase text-[10px] font-bold flex items-center gap-1.5">
+                  <i class="fa-solid fa-lightbulb"></i> Purpose: Why Learn It &amp; How It Helps You
+                </div>
+                <p class="text-slate-200 leading-relaxed">
+                  <strong>Why:</strong> Edge video cameras stream 24 hours a day, 7 days a week (over 2.5 million frames per day). Leaking even 1 kilobyte per frame will exhaust your device's 6 GB VRAM and crash the system within 40 minutes.
+                  <br><strong>How it helps:</strong> Modern RAII gives you Python-like automatic memory cleanup with 100% C++ speed and zero garbage collection pauses.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODULE 0.3 -->
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-6 sm:p-7 space-y-5 hover:border-amber-500/40 transition-all">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono font-bold flex items-center justify-center text-sm">0.3</span>
+                <div>
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-semibold">High-Throughput Concurrency</span>
+                  <h3 class="text-lg font-bold text-white">Move Semantics, Rvalues (<code class="text-amber-300 font-mono">&amp;&amp;</code>) &amp; Zero-Copy Frame Passing</h3>
+                </div>
+              </div>
+              <span class="text-xs font-mono px-2.5 py-1 rounded bg-slate-900 text-slate-300 border border-slate-800 self-start sm:self-center">Prerequisite for Real-Time Video Queues</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-cyan-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-brain"></i> Core Concept
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  In C++, variables that have names and persist across statements are <strong>lvalues</strong> (e.g. <code class="text-cyan-300 font-mono">cv::Mat frame;</code>). Temporary values generated on the fly that expire at the end of a line are <strong>rvalues</strong> (e.g. the return value of <code class="text-cyan-300 font-mono">capture.read()</code>).
+                  Before C++11, passing a large object always copied every single byte. <strong>Move Semantics</strong> allows an object to "steal" or take ownership of the memory pointer from a temporary rvalue, resetting the source to null in constant time <code class="text-cyan-300 font-mono">O(1)</code>.
+                  <code class="text-cyan-300 font-mono">std::move(x)</code> does not actually move data—it simply casts an lvalue to an rvalue reference (<code class="text-cyan-300 font-mono">Type&amp;&amp;</code>) to activate the move constructor.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-emerald-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-bullseye"></i> Concrete Objective (What You Must Write)
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  Implement a thread-safe, lock-free queue that accepts video frame structures using <code class="text-emerald-300 font-mono">queue.push(std::move(frame))</code>. Profile the time difference between pushing by copy vs. pushing by move for a 4K resolution buffer (3840×2160 × 3 bytes ≈ 25 MB per frame).
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-purple-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-gears"></i> Utility in Computer Vision
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  In a multi-threaded video pipeline (Thread 1: RTSP Ingestion, Thread 2: Pre-Processing, Thread 3: TensorRT Inference), frames must cross thread boundaries 60 to 120 times every second. Move semantics allow passing 25 MB video frames across threads with <strong>0.00ms copy overhead</strong>.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-xl bg-amber-950/20 border border-amber-500/30 space-y-1.5">
+                <div class="text-amber-400 font-mono uppercase text-[10px] font-bold flex items-center gap-1.5">
+                  <i class="fa-solid fa-lightbulb"></i> Purpose: Why Learn It &amp; How It Helps You
+                </div>
+                <p class="text-slate-200 leading-relaxed">
+                  <strong>Why:</strong> Copying 25 MB of memory from CPU RAM to another RAM address takes ~6–8ms. If your target inference budget is under 15ms, copying memory eats up 50% of your total latency budget before the AI model even starts.
+                  <br><strong>How it helps:</strong> Mastering <code class="text-amber-300 font-mono">std::move</code> is the technical key to building genuine "Zero-Copy" systems that interviewers look for when hiring high-rate performance engineers.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODULE 0.4 -->
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-6 sm:p-7 space-y-5 hover:border-amber-500/40 transition-all">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono font-bold flex items-center justify-center text-sm">0.4</span>
+                <div>
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-semibold">Image Memory Geometry</span>
+                  <h3 class="text-lg font-bold text-white">OpenCV C++ Memory Layout (<code class="text-amber-300 font-mono">cv::Mat</code>), Continuous Buffers &amp; Strides</h3>
+                </div>
+              </div>
+              <span class="text-xs font-mono px-2.5 py-1 rounded bg-slate-900 text-slate-300 border border-slate-800 self-start sm:self-center">Prerequisite for Custom CUDA Preprocessing</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-cyan-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-brain"></i> Core Concept
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  A <code class="text-cyan-300 font-mono">cv::Mat</code> consists of two parts: a lightweight <strong>header</strong> (matrix dimensions, type, stride/step) and a pointer to the <strong>raw pixel buffer</strong> (<code class="text-cyan-300 font-mono">uchar* data</code>).
+                  OpenCV stores images in row-major <strong>HWC</strong> format (Height × Width × Channels) in <strong>BGR</strong> order. Neural networks (TensorRT, PyTorch) require <strong>CHW</strong> format (Channels × Height × Width) in <strong>RGB</strong> order, normalized to [0.0, 1.0].
+                  The <strong>step</strong> (stride) is the number of bytes a row takes in memory, which may include padding bytes for hardware alignment.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-emerald-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-bullseye"></i> Concrete Objective (What You Must Write)
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  Write a C++ function that converts an HWC BGR <code class="text-emerald-300 font-mono">cv::Mat</code> into a flat continuous CHW RGB <code class="text-emerald-300 font-mono">float*</code> buffer using direct pointer arithmetic (<code class="text-emerald-300 font-mono">mat.ptr&lt;uchar&gt;(row)</code>). Prove that accessing pixels via raw pointers is 25x–50x faster than calling <code class="text-rose-400 font-mono">mat.at&lt;cv::Vec3b&gt;(y, x)</code> inside nested loops.
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-purple-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-gears"></i> Utility in Computer Vision
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  This exact transformation (HWC BGR uchar → CHW RGB float) is required for <strong>every single computer vision model in existence</strong> before feeding tensor data into TensorRT or ONNX Runtime. In Week 2, you will write a custom CUDA kernel (<code class="text-purple-300 font-mono">.cu</code>) to run this directly on the GPU.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-xl bg-amber-950/20 border border-amber-500/30 space-y-1.5">
+                <div class="text-amber-400 font-mono uppercase text-[10px] font-bold flex items-center gap-1.5">
+                  <i class="fa-solid fa-lightbulb"></i> Purpose: Why Learn It &amp; How It Helps You
+                </div>
+                <p class="text-slate-200 leading-relaxed">
+                  <strong>Why:</strong> In Python, NumPy automatically abstracts strides and data layouts with <code class="text-slate-300 font-mono">img.transpose(2, 0, 1)</code>. In C++, if you misunderstand strides or memory continuity (<code class="text-amber-300 font-mono">mat.isContinuous()</code>), your model will receive scrambled color data or crash with an out-of-bounds memory read.
+                  <br><strong>How it helps:</strong> Understanding image memory layout demystifies tensor shapes and lets you debug bounding-box and segmentation tensor outputs effortlessly.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODULE 0.5 -->
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-6 sm:p-7 space-y-5 hover:border-amber-500/40 transition-all">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono font-bold flex items-center justify-center text-sm">0.5</span>
+                <div>
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-semibold">Production Tooling</span>
+                  <h3 class="text-lg font-bold text-white">Modern CMake, Header Decoupling &amp; Sanitizer Debugging</h3>
+                </div>
+              </div>
+              <span class="text-xs font-mono px-2.5 py-1 rounded bg-slate-900 text-slate-300 border border-slate-800 self-start sm:self-center">Prerequisite for Standalone Project Repositories</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-cyan-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-brain"></i> Core Concept
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  C++ projects separate declarations (<code class="text-cyan-300 font-mono">.hpp</code> headers containing class prototypes and structs) from implementations (<code class="text-cyan-300 font-mono">.cpp</code> files containing business logic). The compiler translates <code class="text-cyan-300 font-mono">.cpp</code> files into object files (<code class="text-cyan-300 font-mono">.o</code>), and the linker binds them into a final executable or shared library (<code class="text-cyan-300 font-mono">.so</code>).
+                  <strong>Modern CMake</strong> (version 3.20+) is target-based: you declare targets (<code class="text-cyan-300 font-mono">add_executable</code>), configure their include directories (<code class="text-cyan-300 font-mono">target_include_directories</code>), and link external libraries (<code class="text-cyan-300 font-mono">target_link_libraries</code>) cleanly without messy global compiler flags.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-emerald-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-bullseye"></i> Concrete Objective (What You Must Write)
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  Write a standalone <code class="text-emerald-300 font-mono">CMakeLists.txt</code> that uses <code class="text-emerald-300 font-mono">find_package(OpenCV REQUIRED)</code> and <code class="text-emerald-300 font-mono">find_package(CUDA REQUIRED)</code>, builds a multi-file C++ project from scratch on Linux, enables C++20 flags, and compiles with AddressSanitizer (<code class="text-emerald-300 font-mono">-fsanitize=address -g</code>) to instantly catch buffer overflows and memory leaks at runtime.
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800/80 space-y-1.5">
+                <div class="text-slate-400 font-mono uppercase text-[10px] font-bold text-purple-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-gears"></i> Utility in Computer Vision
+                </div>
+                <p class="text-slate-300 leading-relaxed">
+                  When you deliver a project to a high-paying client or employer, they will not run a Jupyter notebook. They expect a clean GitHub repo with a <code class="text-purple-300 font-mono">CMakeLists.txt</code> that builds their TensorRT or DeepStream application in one command: <code class="text-purple-300 font-mono">cmake -B build &amp;&amp; cmake --build build</code>.
+                </p>
+              </div>
+
+              <div class="p-4 rounded-xl bg-amber-950/20 border border-amber-500/30 space-y-1.5">
+                <div class="text-amber-400 font-mono uppercase text-[10px] font-bold flex items-center gap-1.5">
+                  <i class="fa-solid fa-lightbulb"></i> Purpose: Why Learn It &amp; How It Helps You
+                </div>
+                <p class="text-slate-200 leading-relaxed">
+                  <strong>Why:</strong> In Python, dependency issues show up as <code class="text-slate-300 font-mono">ModuleNotFoundError</code>. In C++, linker errors (<code class="text-rose-400 font-mono">undefined reference to `nvinfer1::...`</code>) cause 90% of beginners to give up.
+                  <br><strong>How it helps:</strong> Mastering target-based CMake removes the fear of C++ project setups and gives you the exact engineering credibility needed to package production vision systems.
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Phase 0 Milestone Checkpoint Card -->
+        <div class="mt-8 p-6 rounded-2xl bg-gradient-to-r from-amber-950/40 via-slate-900 to-slate-950 border border-amber-500/40 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span class="text-xs font-mono uppercase tracking-wider text-amber-300 font-bold">Phase 0 Milestone: The Zero-Copy Pointer Benchmark Test</span>
+            </div>
+            <span class="text-xs font-mono px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Your Gate to Week 1</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Before opening Week 1, prove your systems readiness by completing this single self-contained test project on your Linux machine:
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono text-slate-300">
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <span class="text-amber-400 font-bold">Step 1: Build Setup</span>
+              <p class="text-[11px] text-slate-400 mt-1">Configure a <code class="text-slate-200">CMakeLists.txt</code> linking OpenCV on your Linux machine.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <span class="text-cyan-400 font-bold">Step 2: Pointer Conversion</span>
+              <p class="text-[11px] text-slate-400 mt-1">Load an image, convert BGR to normalized RGB float CHW using raw pointer loops, and manage it in a <code class="text-slate-200">std::unique_ptr</code>.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <span class="text-emerald-400 font-bold">Step 3: Verification</span>
+              <p class="text-[11px] text-slate-400 mt-1">Run with AddressSanitizer enabled. Verify 0 memory leaks, 0 segfaults, and sub-1ms execution time.</p>
+            </div>
+          </div>
+        </div>
+
       </div>
     </section>
 
