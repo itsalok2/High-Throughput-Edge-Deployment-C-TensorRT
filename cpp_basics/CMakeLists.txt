@@ -28,6 +28,15 @@ target_link_options(section02_raii PRIVATE -fsanitize=address)
 target_link_libraries(section02_raii PRIVATE ${OpenCV_LIBS})
 
 # =====================================================================
+# Target 3: Module 0.3 (Move Semantics & Zero-Copy with AddressSanitizer)
+# =====================================================================
+add_executable(section03_move section_03/move_semantics_benchmark.cpp)
+target_include_directories(section03_move PRIVATE ${OpenCV_INCLUDE_DIRS})
+target_compile_options(section03_move PRIVATE -O3 -g -fsanitize=address)
+target_link_options(section03_move PRIVATE -fsanitize=address)
+target_link_libraries(section03_move PRIVATE ${OpenCV_LIBS})
+
+# =====================================================================
 # Target 2: Optimized CPU Experiment (Multi-threaded OpenMP, No ASan)
 # =====================================================================
 add_executable(preprocess_hwc_to_chw_optimized section_01/preprocess_hwc_to_chw_optimized01.cpp)
