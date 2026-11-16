@@ -89,6 +89,37 @@ public:
     }
     return *this;
   }
+
+  void resize(size_t new_count) {
+    if (new_count*sizeof(T) > capacity_bytes_) {
+      reset();
+      count_ = new_count;
+      capacity_bytes_ = count_ * sizeof(T);
+      CUDA_CHECK(cudaMalloc(reinterpret_cast<void**>(&data_),capacity_bytes_));
+    } else {
+      count_ = new_count;
+    }
+  }
+
+  void reset() noexcept {
+    if (data_) {
+      cudaFree(data_);
+      data_ = nullptr;
+    }
+    count_ = 0;
+    capacity_bytes_ = 0;
+  }
+
+  [[nodiscard]] T* get() const noexcept {return data_;}
+  [[nodiscard]] size_t size() const noexcept { return count_; }
+  [[nodiscard]] size_t size_bytes() const noexcept { return count_ * sizeof(T); }
+
+
+private:
+  T* data_{nullptr};
+  size_t count_{0};
+  size_t capacity_bytes_{0};
+
 };
 
 } // namespace edge_ai::memory

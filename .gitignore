@@ -220,6 +220,6 @@ __marimo__/
 .streamlit/secrets.toml
 cpp_basics/data
 .vscode
-include/*
-scripts/*
-src/*
+# include/*
+# scripts/*
+# src/*
