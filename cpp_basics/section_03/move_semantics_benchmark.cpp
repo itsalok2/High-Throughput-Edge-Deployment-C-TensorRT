@@ -24,9 +24,9 @@ public:
   // 2. Move version: accepts an rvalue (T&&) -> transfers the internal pointer
   // in O(1)
   void push_move(T &&item) {
-    std::lock_guard<std::mutex> lock(mtx_);
     // Note: 'item' has a name here, so it is an lvalue inside this function.
     // We use std::move(item) again to pass it as an rvalue into queue_.
+    std::lock_guard<std::mutex> lock(mtx_);
     queue_.push(std::move(item));
   }
 };
