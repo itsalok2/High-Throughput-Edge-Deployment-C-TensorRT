@@ -61,6 +61,7 @@ int main(int argc, char **argv) {
     config.enable_fp16 = true;
     config.enable_int8 = enable_int8;
 
+#if NV_TENSORRT_MAJOR < 11
     std::unique_ptr<engine::Int8EntropyCalibrator2> calibrator;
     if (enable_int8) {
       std::vector<std::string> dummy_imgs(100, "sample.jpg");
@@ -73,6 +74,12 @@ int main(int argc, char **argv) {
       std::cerr << "[!] engine build faild.\n";
       return 1;
     }
+#else
+    if (!trt_engine->build_engine_from_onnx(config)) {
+      std::cerr << "[!] engine build faild.\n";
+      return 1;
+    }
+#endif
 
     std::cout << "[+] Engine saved to: " << engine_path << "\n";
     return 0;
@@ -104,14 +111,14 @@ int main(int argc, char **argv) {
     latencies.reserve(NUM_FRAMES);
 
     for (int i = 0; i < NUM_FRAMES; ++i) {
-        auto t0 = std::chrono::high_resolution_clock::now();
+        auto t0 = std::chrono::steady_clock::now();
 
         uint8_t* ptr = pipeline.get_next_input_host_ptr();
         std::memset(ptr, 120 + (i % 20), RAW_W * RAW_H * 3);
         pipeline.submit_frame_async();
         auto dets = pipeline.collect_results();
 
-        auto t1 = std::chrono::high_resolution_clock::now();
+        auto t1 = std::chrono::steady_clock::now();
         latencies.push_back(std::chrono::duration<float, std::milli>(t1 - t0).count());
     }
     pipeline.flush_last();

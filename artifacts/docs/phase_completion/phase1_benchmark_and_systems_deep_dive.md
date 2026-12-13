@@ -364,7 +364,62 @@ ffmpeg -benchmark -hwaccel cuda -hwaccel_output_format cuda \
 
 ---
 
-## 7. Quick Systems & File Extension Cheat Sheet
+## 7. Cross-GPU & Cross-OS Systems Study: RTX 3050 (Native Linux / TRT 10.7) vs. RTX 4050 (WSL2 / TRT 11.4)
+
+Running the exact same repository across two completely different laptops uncovered **four high-value systems engineering lessons** spanning GPU architecture, TensorRT 11 API breaking changes, WSL2 virtualization overhead, and C++ monotonic timers.
+
+### 7.1 Measured Side-by-Side FP16 Comparison
+
+| Metric | RTX 3050 6GB (`sm_86`, Native Debian 13, TRT 10.7) | **RTX 4050 6GB (`sm_89`, WSL2 Ubuntu 22.04, TRT 11.4)** | Systems Takeaway |
+| :--- | :--- | :--- | :--- |
+| **`trtexec` FP16 GPU Compute** | `1.74 ms` avg \| `1.81 ms` p99 \| **`572.4 FPS`** | **`0.92 ms` avg \| `1.15 ms` p99 \| `1,085.5 FPS`** | **Ada Lovelace (`sm_89`) GPU is 1.90× faster!** |
+| **C++ Engine FP16 (1080p → 640)** | `1.90 ms` avg \| `2.12 ms` p99 \| **`526.3 FPS`** \| `83 MiB` | `3.72 ms` avg \| `6.60 ms` p99 \| `268.6 FPS` \| `92 MiB` | **WSL2 / WDDM Host→Device copy & sync tax** |
+| **FP16 Engine File Size** | `9 MiB` | **`8 MiB`** (`6.05 MiB` FP16 weights) | True FP16 weights (`129` FP16 initializers) |
+| **GPU Clock / Power Under Load** | Ampere `sm_86` | `2700 MHz` core / `8000 MHz` mem (`56.7 W`, `P0`) | Running at full boost clocks |
+
+---
+
+### 7.2 Why Is the 1.90× Faster RTX 4050 Slower in the C++ Loop on WSL2? (The WDDM Virtualization Tax)
+At first glance, the numbers look contradictory:
+* **Pure GPU compute (`trtexec`):** RTX 4050 (`0.92 ms`, `1,085.5 FPS`) crushes RTX 3050 (`1.74 ms`, `572.4 FPS`) by **1.90×**.
+* **End-to-end 1080p C++ loop (`tensorrt_engine_runner`):** RTX 4050 on WSL2 (`3.72 ms`, `268.6 FPS`) is slower than RTX 3050 on bare-metal Debian Linux (`1.90 ms`, `526.3 FPS`).
+
+**Root Cause:**
+* On **bare-metal Linux (RTX 3050)**, `cudaMallocHost` pinned RAM transfers `6.22 MB` directly over physical PCIe DMA and overlaps cleanly with GPU compute (`~0.16 ms` net overhead above GPU compute).
+* On **WSL2 (RTX 4050)**, CUDA runs through Windows' paravirtualized **WDDM driver (`/dev/dxg`)**. Every frame's `std::memset(6.22 MB)` + `cudaMemcpyAsync(H2D, 6.22 MB)` + `cudaStreamSynchronize()` crosses the Hyper-V/WDDM submission boundary, adding **`~2.8 ms` of host-to-GPU overhead**—more than **3× longer than the entire YOLOv8n neural network (`0.92 ms`)**!
+* **Production Takeaway:** This proves empirically why **bare-metal Linux** (or **zero-copy NVDEC decoding directly in GPU VRAM** in Phase 2, eliminating Host→Device frame copies completely) is mandatory to unlock the RTX 4050's ~`1,000+ FPS` hardware potential.
+
+---
+
+### 7.3 TensorRT 10.7 → TensorRT 11.4 Strongly-Typed Migration (Single Repo, Both Laptops)
+TensorRT 11.4 enforces **strongly typed networks only** and removed several legacy TRT 8/10 C++ APIs:
+* Removed `NetworkDefinitionCreationFlag::kEXPLICIT_BATCH` → replaced by `createNetworkV2(0U)`.
+* Removed `BuilderFlag::kFP16`, `BuilderFlag::kINT8`, `platformHasFastFp16()`, `platformHasFastInt8()`, and `IInt8EntropyCalibrator2` / `setInt8Calibrator()`.
+* **How one codebase supports both laptops seamlessly:**
+  1. **Compile-time version guards (`#if NV_TENSORRT_MAJOR < 11`)** in `trt_engine.hpp`, `trt_engine.cpp`, `trt_int8_calibrator.hpp`, and `main.cpp` keep full TRT 10 FP16/INT8 calibrator support on the RTX 3050 while compiling cleanly on TRT 11.4 on the RTX 4050.
+  2. **Graph-level FP16 conversion (`scripts/onnx_convert_fp16.py`):** Converts `yolov8n_raw.onnx`'s backbone/neck/head weights & ops to FP16 (`129` FP16 initializers) with `keep_io_types=True`, then grafts Transpose → Slice → `cxcywh→x1y1x2y2` → `EfficientNMS_TRT` in FP32. Result: full FP16 Tensor Core speed, accurate FP32 box math, and **zero changes to C++ input/output buffers**.
+  3. **Portable build system (`CMakeLists.txt` + `CMakePresets.json` + `scripts/build.sh`):** Auto-detects GPU compute capability (`sm_86` vs `sm_89`), prefers full system `/usr/local/cuda/bin/nvcc`, embeds TensorRT `RPATH`, and supports git-ignored `.env.local` / `CMakeUserPresets.json` for laptop-specific paths.
+
+---
+
+### 7.4 Benchmark Timer Forensics: Why `high_resolution_clock` Printed `-53.02 ms` on WSL2
+On the first RTX 4050 WSL2 run, the benchmark printed:
+```text
+Avg: -53.02 ms | p50: 3.65 ms | ... | Throughput: -18.9 FPS
+```
+* **Root Cause:** On GCC's `libstdc++`, `std::chrono::high_resolution_clock` is aliased to `std::chrono::system_clock` (wall-clock time). Mid-benchmark, WSL2's Windows host time sync adjusted the wall clock backwards by ~11 seconds, causing `t1 - t0` to go negative on one frame and corrupt the mean.
+* **Fix (`src/main.cpp`):** Replaced `std::chrono::high_resolution_clock` with **`std::chrono::steady_clock`**, which is strictly monotonic and guaranteed never to jump backwards.
+
+---
+
+### 7.5 CUDA Build Forensics on WSL2 (`cicc: not found` / `exit 127`)
+* **Symptom:** CMake reported `The CUDA compiler identification is unknown` → `CUDA_ARCHITECTURES is empty for target "cmTC_9d23a"`.
+* **Forensic Trail:** Opening `build/CMakeFiles/CMakeError.log` showed `nvcc` exited with `127` on `targets/x86_64-linux/nvvm/bin/cicc: not found`. The Conda `football` environment only contained partial runtime packages (`cuda-nvcc-tools`) rather than a full CUDA dev toolkit, while Ubuntu's `apt` CUDA was `11.5` (too old for `sm_89`).
+* **Fix:** Purged Ubuntu CUDA 11.5, installed NVIDIA's official WSL-Ubuntu **`cuda-toolkit-12-8`** (toolkit only—never installing Linux GPU drivers inside WSL2), and configured `CMakeLists.txt` to prefer `/usr/local/cuda/bin/nvcc`.
+
+---
+
+## 8. Quick Systems & File Extension Cheat Sheet
 
 | Term / File | Plain-English Meaning |
 | :--- | :--- |

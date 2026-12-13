@@ -38,8 +38,12 @@ public:
   TensorRTEngine(const TensorRTEngine &) = delete;
   TensorRTEngine &operator=(const TensorRTEngine &) = delete;
 
+#if NV_TENSORRT_MAJOR < 11
   bool build_engine_from_onnx(const EngineBuildConfig &config,
                               nvinfer1::IInt8Calibrator *calibrator = nullptr);
+#else
+  bool build_engine_from_onnx(const EngineBuildConfig &config);
+#endif
   bool load_engine(const std::string &engine_path);
 
   bool set_input_dimensions(const std::string &tensor_name,

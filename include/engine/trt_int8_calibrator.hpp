@@ -20,6 +20,8 @@ that lookup table to a cache file so you only calibrate once.
 
 namespace edge_ai::engine {
 
+#if NV_TENSORRT_MAJOR < 11
+
 class Int8EntropyCalibrator2: public nvinfer1::IInt8EntropyCalibrator2 {
 public:
     Int8EntropyCalibrator2(
@@ -100,5 +102,7 @@ private:
     std::vector<float,memory::CudaPinnedAllocator<float>> host_batch_buffer_;
     std::vector<char> calibration_cache_;
 };
+
+#endif // NV_TENSORRT_MAJOR < 11
 
 }

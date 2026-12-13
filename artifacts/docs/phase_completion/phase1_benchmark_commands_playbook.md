@@ -209,14 +209,42 @@ ffmpeg -benchmark -hwaccel cuda -hwaccel_output_format cuda \
 
 ## 6. Cross-GPU Comparison Scoreboard (RTX 3050 vs. RTX 4050)
 
-Fill in the right column after running this playbook on your **RTX 4050** laptop:
+Measured results comparing **RTX 3050 (Native Debian 13, CUDA 12.4, TRT 10.7)** vs. **RTX 4050 (WSL2 Ubuntu 22.04, CUDA 12.8, TRT 11.4)**:
 
-| Benchmark Metric | RTX 3050 6GB (`sm_86`, Measured) | RTX 4050 6GB (`sm_89`, Fill In) |
+| Benchmark Metric | RTX 3050 6GB (`sm_86`, Native Linux) | RTX 4050 6GB (`sm_89`, WSL2 / TRT 11.4) |
 | :--- | :--- | :--- |
-| **`trtexec` FP16 Throughput** | `572.4 FPS` (`1.74 ms` GPU / `2.28 ms` E2E) | |
-| **C++ Engine FP16 (1080p → 640)** | `1.90 ms` avg \| `2.12 ms` p99 \| `526.3 FPS` \| `83 MiB` | |
-| **C++ Engine INT8 (1080p → 640)** | `1.41 ms` avg \| `2.02 ms` p99 \| `710.6 FPS` \| `67 MiB` | |
-| **4K Decode — OpenCV CPU (H.264)** | `120.4 FPS` (`8.30 ms/frame`) | |
-| **4K Decode — FFmpeg CPU (H.264)** | `307 FPS` (`3.26 ms`, `utime=14.26s` / 8.8 cores) | |
-| **4K Decode — NVDEC H.264 (`h264_cuvid`)** | `198 FPS` (`5.05 ms`, `utime=0.077s` / 3% core) | |
-| **4K Decode — NVDEC H.265 (`hevc_cuvid`)** | `442 FPS` (`2.26 ms`, `utime=0.099s` / 9% core, `3.68×`) | |
+| **`trtexec` FP16 Throughput** | `572.4 FPS` (`1.74 ms` GPU / `1.81 ms` p99) | **`1,085.5 FPS`** (`0.92 ms` GPU / `1.15 ms` p99, **1.90× faster!**) |
+| **C++ Engine FP16 (1080p → 640)** | `1.90 ms` avg \| `2.12 ms` p99 \| `526.3 FPS` \| `83 MiB` | `3.72 ms` avg \| `6.60 ms` p99 \| `268.6 FPS` \| `92 MiB` *(WSL2 WDDM H2D tax)* |
+| **C++ Engine INT8 (1080p → 640)** | `1.41 ms` avg \| `2.02 ms` p99 \| `710.6 FPS` \| `67 MiB` | *(TRT 11 uses strongly-typed Q/DQ ONNX instead of legacy calibrator)* |
+| **4K Decode — OpenCV CPU (H.264)** | `120.4 FPS` (`8.30 ms/frame`) | *(pending `data/4k_120fps_30s.mp4`)* |
+| **4K Decode — FFmpeg CPU (H.264)** | `307 FPS` (`3.26 ms`, `utime=14.26s` / 8.8 cores) | *(pending `data/4k_120fps_30s.mp4`)* |
+| **4K Decode — NVDEC H.264 (`h264_cuvid`)** | `198 FPS` (`5.05 ms`, `utime=0.077s` / 3% core) | *(pending `data/4k_120fps_30s.mp4`)* |
+| **4K Decode — NVDEC H.265 (`hevc_cuvid`)** | `442 FPS` (`2.26 ms`, `utime=0.099s` / 9% core, `3.68×`) | **`519.2 FPS`** (`1.93 ms`, `utime=0.103s` / 11% core, `4.34×`, `148 MB` RAM) |
+
+---
+
+## 7. TensorRT 11+ (Strongly-Typed) & Cross-Laptop Commands
+
+On **TensorRT 11.4+** (RTX 4050 laptop), legacy `--fp16` / `--int8` builder flags are removed—precision comes directly from the ONNX graph's tensor types:
+
+```bash
+# 1. Convert yolov8n_raw.onnx body to FP16 (keep FP32 I/O + EfficientNMS_TRT)
+conda activate football
+python3 scripts/onnx_convert_fp16.py
+
+# 2. Cross-laptop auto-build (auto-detects GPU arch, /usr/local/cuda, TRT 10/11, GCC 13 on Debian 13)
+./scripts/build.sh
+
+# 3. Build FP16 .engine & run 200-frame C++ benchmark
+./build/tensorrt_engine_runner --build \
+  --onnx artifacts/onnx_files/yolov8n_efficient_nms_fp16.onnx \
+  --engine artifacts/yolov8n_efficient_nms_fp16.engine
+
+./build/tensorrt_engine_runner \
+  --engine artifacts/yolov8n_efficient_nms_fp16.engine
+
+# 4. Standalone trtexec benchmark on the built engine
+/opt/tensorrt/bin/trtexec \
+  --loadEngine=artifacts/yolov8n_efficient_nms_fp16.engine \
+  --shapes=images:1x3x640x640
+```

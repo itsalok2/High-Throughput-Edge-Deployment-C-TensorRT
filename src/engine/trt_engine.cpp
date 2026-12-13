@@ -32,13 +32,23 @@ TensorRTEngine::~TensorRTEngine() = default;
 
 // Note: If your ONNX model was already trained with quantization baked in—called "\n"
 //              QAT—TensorRT doesn't need sample images to measure anything, so calibrator isn't needed.
+#if NV_TENSORRT_MAJOR < 11
 bool TensorRTEngine::build_engine_from_onnx(
     const EngineBuildConfig& config, nvinfer1::IInt8Calibrator* calibrator
 ) {
+#else
+bool TensorRTEngine::build_engine_from_onnx(
+    const EngineBuildConfig& config
+) {
+#endif
     auto builder = std::unique_ptr<nvinfer1::IBuilder>(nvinfer1::createInferBuilder(logger_));
-    const auto explicit_batch = 1U <<static_cast<uint32_t>(
+#if NV_TENSORRT_MAJOR < 11
+    const auto network_flags = 1U << static_cast<uint32_t>(
         nvinfer1::NetworkDefinitionCreationFlag::kEXPLICIT_BATCH);
-    auto network = std::unique_ptr<nvinfer1::INetworkDefinition>(builder->createNetworkV2(explicit_batch));
+#else
+    const uint32_t network_flags = 0U; // TRT 11+ is always explicit-batch & strongly typed
+#endif
+    auto network = std::unique_ptr<nvinfer1::INetworkDefinition>(builder->createNetworkV2(network_flags));
     auto parser = std::unique_ptr<nvonnxparser::IParser>(nvonnxparser::createParser(*network,logger_));
 
     if (!parser->parseFromFile(config.onnx_path.c_str(), static_cast<int>
@@ -51,12 +61,18 @@ bool TensorRTEngine::build_engine_from_onnx(
     auto builder_config = std::unique_ptr<nvinfer1::IBuilderConfig>(builder->createBuilderConfig());
     builder_config->setMemoryPoolLimit(nvinfer1::MemoryPoolType::kWORKSPACE, config.workspace_size_bytes);
 
+#if NV_TENSORRT_MAJOR < 11
     if (config.enable_fp16 && builder->platformHasFastFp16())
         builder_config->setFlag(nvinfer1::BuilderFlag::kFP16);
     if (config.enable_int8 && builder->platformHasFastInt8()) {
         builder_config->setFlag(nvinfer1::BuilderFlag::kINT8);
         if (calibrator) builder_config->setInt8Calibrator(calibrator);
     }
+#else
+    if (config.enable_int8) {
+        std::cout << "[*] TensorRT 11+ uses strongly-typed ONNX (Q/DQ nodes) instead of legacy INT8 calibrator.\n";
+    }
+#endif
 
     // min_d (kMIN): The smallest input shape you'll ever send (e.g., [1, 3, 640, 640] = 1 image at a time).
     // opt_d (kOPT): The most common shape you'll run (e.g., [1, 3, 640, 640]). TensorRT benchmarks and picks its fastest CUDA kernels specifically for this size.

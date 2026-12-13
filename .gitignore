@@ -230,3 +230,5 @@ data/
 *.pt
 *.cache
 .cache/
+CMakeUserPresets.json
+.env.local
