@@ -1,6 +1,6 @@
 # Step 9 Explained: Inverse Affine Letterbox Geometry (From Scratch)
 
-This note breaks down **why** `AffineMatrix` exists in [cuda_preprocess.cuh](file:///home/vpatrol/Desktop/High-Throughput%20Edge%20Deployment%20%26%20C%2B%2B%20TensorRT/1_learning/include/preprocess/cuda_preprocess.cuh), **how** letterboxing works with real numbers, and **what every single term** inside `v[0..5]` means.
+This note breaks down **why** `AffineMatrix` exists in [cuda_preprocess.cuh], **how** letterboxing works with real numbers, and **what every single term** inside `v[0..5]` means.
 
 ---
 

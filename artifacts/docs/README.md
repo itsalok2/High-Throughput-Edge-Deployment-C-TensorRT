@@ -1,6 +1,6 @@
 # `1_learning` — Progress & Reference Mapping Guide
 
-This folder is your **step-by-step learning workspace** for **Phase 1 (Weeks 1–4)** of [16_week_advanced_computer_vision_edge_ai_curriculum.html](../16_week_advanced_computer_vision_edge_ai_curriculum.html), following [DETAILED_LEARNING_PLAN.md](./DETAILED_LEARNING_PLAN.md).
+This folder is your **step-by-step learning workspace** for **Phase 1 (Weeks 1–4)** of [16_week_advanced_computer_vision_edge_ai_curriculum.html](../../../16_week_advanced_computer_vision_edge_ai_curriculum.html), following [DETAILED_LEARNING_PLAN.md](./DETAILED_LEARNING_PLAN.md).
 
 ---
 

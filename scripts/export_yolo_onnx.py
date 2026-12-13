@@ -1,52 +1,68 @@
 #!/usr/bin/env python3
-"""
-High-Throughput Edge AI: YOLOv8 / YOLOv11 ONNX Exporter
-Part of Week 1 Track B: Clean Model Export for TensorRT Optimization
-"""
-
 import argparse
-import sys
 import os
+from pathlib import Path
+import sys
 
-def export_yolo(model_name: str, output_path: str, imgsz: int = 640, dynamic_batch: bool = False, half: bool = False):
+LEARNING_DIR = Path(__file__).resolve().parent.parent
+REPO_DIR = LEARNING_DIR.parent
+ONNX_DIR = LEARNING_DIR / "artifacts" / "onnx_files"
+
+def export_model(model_name,output_path,imgsz,dynamic_batch=False,half=False):
     print(f"[*] Loading Ultralytics model: {model_name}...")
+    
     try:
         from ultralytics import YOLO
     except ImportError:
-        print("[!] Ultralytics not installed. Install via: pip install ultralytics onnx onnxsim")
+        print("[!] Ultralytics not installed. Activate your 'football' conda env first.")
         sys.exit(1)
-
-    model = YOLO(model_name)
-
-    print(f"[*] Exporting to ONNX:")
-    print(f"    - Input Resolution: {imgsz}x{imgsz}")
-    print(f"    - Dynamic Batch:    {dynamic_batch}")
-    print(f"    - FP16 (Half):       {half}")
-    print(f"    - Destination:      {output_path}")
-
-    # Export without built-in NMS so that onnx_graphsurgeon can graft the high-performance EfficientNMS_TRT plugin
-    exported_file = model.export(
-        format="onnx",
-        imgsz=imgsz,
-        dynamic=dynamic_batch,
-        half=half,
-        simplify=True,
-        opset=17
-    )
     
+    model = YOLO(model_name)
+    print(f"[*] Exporting to ONNX ({imgsz}x{imgsz}, dynamic={dynamic_batch}, fp16={half})...")
+
+    exported_file = model.export(
+        format = "onnx",
+        imgsz = imgsz,
+        dynamic = dynamic_batch,
+        half = half,
+        simplify = True,
+        opset = 17
+    )
+
     if output_path and exported_file != output_path:
-        os.replace(exported_file, output_path)
-        print(f"[+] Successfully exported clean ONNX model to: {output_path}")
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+        os.replace(exported_file,output_path)
+        print(f"[+] saved clean onnx model to: {output_path}")
     else:
-        print(f"[+] Successfully exported clean ONNX model to: {exported_file}")
+        output_path = exported_file
+        print(f"[+] Saved clean ONNX model to: {output_path}")
+    return output_path
+
+def inspect_onnx(onnx_path):
+    import onnx 
+
+    model = onnx.load(onnx_path)
+    onnx.checker.check_model(model)
+    print("\n--- ONNX Graph Inspection ---")
+    print(f"Total nodes in graph: {len(model.graph.node)}")
+
+    for inp in model.graph.input:
+        dims = [d.dim_value if d.dim_value > 0 else d.dim_param for d in inp.type.tensor_type.shape.dim]
+        print(f"Input  -> name: '{inp.name}', shape: {dims}")
+    
+    for out in model.graph.output:
+        dims = [d.dim_value if d.dim_value > 0 else d.dim_param for d in out.type.tensor_type.shape.dim]
+        print(f"Output -> name: '{out.name}', shape: {dims}")
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Export YOLO model to ONNX for TensorRT Graph Surgery")
-    parser.add_argument("--model", type=str, default="yolov8n.pt", help="Path or name of YOLO model (e.g. yolov8n.pt, yolov11n.pt)")
-    parser.add_argument("--output", type=str, default="yolov8n_raw.onnx", help="Output ONNX filename")
-    parser.add_argument("--imgsz", type=int, default=640, help="Square input image dimension")
+    parser = argparse.ArgumentParser(description="Export YOLO model to ONNX")
+    parser.add_argument("--model", type=str, default=str(REPO_DIR / "yolov8n.pt"), help="YOLO weights file")
+    parser.add_argument("--output", type=str, default=str(ONNX_DIR / "yolov8n_raw.onnx"), help="Output ONNX path")
+    parser.add_argument("--imgsz", type=int, default=640, help="Input image size")
     parser.add_argument("--dynamic", action="store_true", help="Enable dynamic batch size")
-    parser.add_argument("--half", action="store_true", help="Export in FP16 precision")
+    parser.add_argument("--half", action="store_true", help="Export in FP16")
 
     args = parser.parse_args()
-    export_yolo(args.model, args.output, args.imgsz, args.dynamic, args.half)
+    onnx_file = export_model(args.model,args.output,args.imgsz,args.dynamic,args.half)
+
+    inspect_onnx(args.output)

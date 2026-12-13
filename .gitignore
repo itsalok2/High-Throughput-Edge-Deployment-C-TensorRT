@@ -223,3 +223,10 @@ cpp_basics/data
 # include/*
 # scripts/*
 # src/*
+data/
+*.onnx
+*.onnx.data
+*.engine
+*.pt
+*.cache
+.cache/

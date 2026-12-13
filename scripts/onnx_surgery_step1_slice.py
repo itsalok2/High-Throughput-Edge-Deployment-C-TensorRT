@@ -1,8 +1,10 @@
+from pathlib import Path
 import onnx 
 import onnx_graphsurgeon as gs 
 import numpy as np 
 
-graph = gs.import_onnx(onnx.load("yolov8n_raw.onnx"))
+ONNX_DIR = Path(__file__).resolve().parent.parent / "artifacts" / "onnx_files"
+graph = gs.import_onnx(onnx.load(str(ONNX_DIR / "yolov8n_raw.onnx")))
 raw_output = graph.outputs[0]
 print("original output: ",raw_output.name, raw_output.shape)
 
@@ -61,7 +63,7 @@ graph.nodes.append(slice_scores_node)
 
 graph.outputs = [box_slice_out,scores_slice_out]
 graph.cleanup().toposort()  
-onnx.save(gs.export_onnx(graph),'yolov8n_step1_sliced.onnx')
+onnx.save(gs.export_onnx(graph), str(ONNX_DIR / "yolov8n_step1_sliced.onnx"))
 print("[+] Saved sliced ONNX graph!")
 
   

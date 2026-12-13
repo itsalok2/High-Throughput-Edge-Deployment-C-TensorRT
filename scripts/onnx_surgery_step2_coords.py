@@ -1,3 +1,4 @@
+from pathlib import Path
 import onnx 
 import onnx_graphsurgeon as gs 
 import numpy as np 
@@ -24,7 +25,8 @@ import numpy as np
 [detection_boxes_corner: 1x8400x4]  (now in [x1, y1, x2, y2] format)
 
 '''
-graph = gs.import_onnx(onnx.load('yolov8n_step1_sliced.onnx'))
+ONNX_DIR = Path(__file__).resolve().parent.parent / "artifacts" / "onnx_files"
+graph = gs.import_onnx(onnx.load(str(ONNX_DIR / "yolov8n_step1_sliced.onnx")))
 box_slice_out, scores_slice_out = graph.outputs[0], graph.outputs[1]
 
 
@@ -69,7 +71,7 @@ graph.nodes.append(gs.Node(
 
 graph.outputs = [final_boxes,scores_slice_out]
 graph.cleanup().toposort()
-onnx.save(gs.export_onnx(graph),'yolov8n_step2_coords.onnx')
+onnx.save(gs.export_onnx(graph), str(ONNX_DIR / "yolov8n_step2_coords.onnx"))
 print("[+] Saved corner-box ONNX graph!")
 
   
