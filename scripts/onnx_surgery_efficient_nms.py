@@ -7,7 +7,6 @@ ONNX_DIR = Path(__file__).resolve().parent.parent / "artifacts" / "onnx_files"
 graph = gs.import_onnx(onnx.load(str(ONNX_DIR / "yolov8n_step2_coords.onnx")))
 final_boxes, scores_slice_out = graph.outputs[0],graph.outputs[1]
 
-num_detections = gs.Variable(name='num_detections', dtype=np.float32)
 num_detections    = gs.Variable(name="num_detections",    dtype=np.int32)
 detection_boxes   = gs.Variable(name="detection_boxes",   dtype=np.float32)
 detection_scores  = gs.Variable(name="detection_scores",  dtype=np.float32)
