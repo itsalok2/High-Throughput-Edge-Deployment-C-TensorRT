@@ -12,8 +12,9 @@ namespace edge_ai::preprocess {
         if (dst_x >= dst_w || dst_y >= dst_h) return;
         
         // Inverse Map & Default Gray Padding
-        float src_x = matrix.v[0] * dst_x + matrix.v[1] * dst_y + matrix.v[2];
-        float src_y = matrix.v[3] * dst_x + matrix.v[4] * dst_y + matrix.v[5];
+        // OpenCV cv2.resize samples pixel centers (+0.5 in destination space, -0.5 in source space)
+        float src_x = matrix.v[0] * (dst_x + 0.5f) + matrix.v[1] * (dst_y + 0.5f) + matrix.v[2] - 0.5f;
+        float src_y = matrix.v[3] * (dst_x + 0.5f) + matrix.v[4] * (dst_y + 0.5f) + matrix.v[5] - 0.5f;
 
         float r_val = norm.pad_value;
         float g_val = norm.pad_value;
@@ -21,15 +22,15 @@ namespace edge_ai::preprocess {
 
         // bilinear interpolation + normalize 
         if (src_x >= -0.5f && src_x < src_w - 0.5f && src_y >= -0.5f && src_y < src_h -0.5f) {
-            int x_low = __float2int_rd(src_x);
-            int y_low = __float2int_rd(src_y);
+            float cx = fminf(fmaxf(src_x, 0.0f), static_cast<float>(src_w - 1));
+            float cy = fminf(fmaxf(src_y, 0.0f), static_cast<float>(src_h - 1));
+            int x_low = __float2int_rd(cx);
+            int y_low = __float2int_rd(cy);
             int x_high = min(x_low + 1, src_w -1);
             int y_high = min(y_low + 1, src_h -1);
-            x_low = max(0,x_low);
-            y_low = max(0,y_low);
 
-            float wx_high = src_x - x_low, wx_low = 1.0f - wx_high;
-            float wy_high = src_y - y_low, wy_low = 1.0f - wy_high;
+            float wx_high = cx - x_low, wx_low = 1.0f - wx_high;
+            float wy_high = cy - y_low, wy_low = 1.0f - wy_high;
 
             const uint8_t* p00 = src_bgr + (y_low  * src_w + x_low)  * 3;
             const uint8_t* p01 = src_bgr + (y_low  * src_w + x_high) * 3;

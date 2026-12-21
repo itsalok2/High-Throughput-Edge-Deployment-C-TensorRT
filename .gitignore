@@ -232,3 +232,4 @@ data/
 .cache/
 CMakeUserPresets.json
 .env.local
+artifacts/test_outputs/
