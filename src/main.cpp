@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <cuda_runtime_api.h>
+#include <driver_types.h>
 #include <fstream>
 #include <iomanip>
 #include <ios>
@@ -21,6 +23,7 @@
 #include <cstdio>
 #include <sys/wait.h>
 #include <filesystem>
+#include <nvtx3/nvToolsExt.h>
 
 using namespace edge_ai;
 
@@ -128,6 +131,9 @@ int main(int argc, char **argv) {
   std::string video_path;
   std::string dump_jsonl_path = "artifacts/test_outputs/dets.jsonl";
   std::string decoder = "auto"; // "auto", "h264_cuvid", "hevc_cuvid", or "cpu"
+  std::string bench_real_bgr_path;
+  int bench_num_frames = 500;
+  int bench_warmup = 20;
   int max_frames = 0;
   int repeat_count = 1; // >1 = §5.2 dense-crowd NMS stress test on --image-bgr
   int raw_h = 1080;
@@ -168,6 +174,13 @@ int main(int argc, char **argv) {
       max_frames = std::stoi(argv[++i]);
     else if (arg == "--repeat" && i + 1 < argc)
       repeat_count = std::stoi(argv[++i]);
+    else if (arg == "--bench-real-bgr" && i + 1 < argc) {
+      mode = "bench_real";
+      bench_real_bgr_path = argv[++i];
+    } else if (arg == "--num-frames" && i + 1 < argc)
+      bench_num_frames = std::stoi(argv[++i]);
+    else if (arg == "--warmup" && i + 1 < argc)
+      bench_warmup = std::stoi(argv[++i]);
   }
 
   if (raw_w <= 0 || raw_h <= 0) {
@@ -389,19 +402,26 @@ int main(int argc, char **argv) {
       // Acquire idle ping-pong host buffer WHILE previous frame runs on GPU
       uint8_t *host_ptr = pipeline.get_next_input_host_ptr();
       size_t got = 0;
-      if (!read_exact_bytes(pipe, host_ptr, frame_bytes, got)) {
-        if (got > 0) {
-        std::cerr << "[!] Warning: dropping truncated trailing frame (" << got
-                    << " / " << frame_bytes << " bytes).\n";
-      }
-      break;
-    }
 
-    //timer A: pure cpp engine (h2d + cuda preprocess + trt + active nms + d2h)
-    const auto ta0 = std::chrono::steady_clock::now();
-    pipeline.submit_frame_async();
-    auto prev_raw_dets = pipeline.collect_results();
-    const auto ta1 = std::chrono::steady_clock::now();
+      nvtxRangePushA("Pipe_Read_BGR");
+      bool ok = read_exact_bytes(pipe, host_ptr, frame_bytes, got);
+      nvtxRangePop();
+
+      if (!ok) {
+        if (got > 0) {
+          std::cerr << "[!] Warning: dropping truncated trailing frame (" << got
+                    << " / " << frame_bytes << " bytes).\n";
+        }
+        break;
+      }
+
+      //timer A: pure cpp engine (h2d + cuda preprocess + trt + active nms + d2h)
+      const auto ta0 = std::chrono::steady_clock::now();
+      nvtxRangePushA("TRT_Submit_Collect");
+      pipeline.submit_frame_async();
+      auto prev_raw_dets = pipeline.collect_results();
+      nvtxRangePop();
+      const auto ta1 = std::chrono::steady_clock::now();
 
     // On frame 0, prev_raw_dets is empty because frame 0 is still in flight.
     // For frames_read >= 1, prev_raw_dets belongs to (frames_read - 1).
@@ -467,6 +487,117 @@ int main(int argc, char **argv) {
     return 0;
   }
 
+  if (mode == "bench_real") {
+    if (bench_num_frames <= 0 || bench_warmup < 0) {
+      std::cerr << "[!] Invalid --num-frames / --warmup values.\n";
+      return 1;
+    }
+  
+
+  const size_t frame_bytes = static_cast<size_t>(raw_w) * static_cast<size_t>(raw_h) * 3;
+  std::ifstream in(bench_real_bgr_path, std::ios::binary | std::ios::ate);
+  if (!in.is_open()) {
+    std::cerr << "[!] Failed to open pre-decoded frame pool: "
+              << bench_real_bgr_path << "\n";
+    return 1;
+  }
+
+  const auto file_size = static_cast<size_t>(in.tellg());
+  if (file_size == 0 || (file_size % frame_bytes) != 0){
+    std::cerr << "[!] File size (" << file_size
+              << ") is not an exact multiple of frame_bytes (" << frame_bytes
+              << ").\n";
+    return 1;
+  }
+
+  const size_t num_unique = file_size / frame_bytes;
+  in.seekg(0,std::ios::beg);
+
+  std::vector<uint8_t> frame_pool(file_size);
+  in.read(reinterpret_cast<char *>(frame_pool.data()),
+          static_cast<std::streamsize>(file_size));
+  if (!in) {
+    std::cerr << "[!] Failed to read frame pool into RAM.\n";
+    return 1;
+  }
+
+  // warmup gpu clocks & cuda caches on real frames
+  for (int i = 0; i < bench_warmup; ++i) {
+    const uint8_t *src = frame_pool.data() + (static_cast<size_t>(i) % num_unique) * frame_bytes;
+    std::memcpy(pipeline.get_next_input_host_ptr(), src, frame_bytes);
+    pipeline.submit_frame_async();
+    pipeline.collect_results();
+  }
+  pipeline.flush_last();
+
+  // 2. Untimed accuracy pass over the K unique frames -> JSONL for IoU vs PyTorch FP32
+  if (!dump_jsonl_path.empty()) {
+    if (auto parent = std::filesystem::path(dump_jsonl_path).parent_path();
+        !parent.empty()) {
+        std::filesystem::create_directories(parent);
+      }
+    std::ofstream jsonl_out(dump_jsonl_path);
+    if (!jsonl_out.is_open()) {
+      std::cerr << "[!] Cannot open JSONL output: " << dump_jsonl_path << "\n";
+      return 1;
+    }
+  
+  for (size_t i = 0; i < num_unique; ++i) {
+    const uint8_t * src = frame_pool.data() + i * frame_bytes;
+    std::memcpy(pipeline.get_next_input_host_ptr(), src, frame_bytes);
+    pipeline.submit_frame_async();
+    auto prev_dets = pipeline.collect_results(); //collect_results() lags by 1 frame because of ping-pong double buffering
+    if (i > 0) { //On i = 0: Frame 0 is still running on the GPU, so prev_dets is empty and skipped (if (i > 0)).
+      write_jsonl_record(jsonl_out, i - 1, 0.0f, sanitize_detections(prev_dets, raw_w, raw_h));
+    }
+  }
+
+  auto last_dets = pipeline.flush_last();
+  write_jsonl_record(jsonl_out, num_unique - 1, 0.0f, sanitize_detections(last_dets, raw_w, raw_h));
+  }
+
+  // 3. Pure Timed 500-Frame Benchmark (Zero disk I/O inside timer)
+  std::vector<float> latencies;
+  latencies.reserve(static_cast<size_t>(bench_num_frames));
+
+  for (int i = 0; i < bench_num_frames; ++i) {
+    const uint8_t *src = frame_pool.data() + (static_cast<size_t>(i) % num_unique) * frame_bytes;
+    const auto t0 = std::chrono::steady_clock::now();
+    nvtxRangePushA("BenchReal_frame");
+    std::memcpy(pipeline.get_next_input_host_ptr(), src, frame_bytes);
+    pipeline.submit_frame_async();
+    auto dets = pipeline.collect_results();
+    (void)dets;
+    nvtxRangePop();
+    const auto t1 = std::chrono::steady_clock::now();
+
+    latencies.push_back(std::chrono::duration<float, std::milli>(t1 - t0).count());
+  }
+  pipeline.flush_last();
+
+  print_benchmark_report(latencies, "Capstone real-frame benchmark");
+
+  // Print machine-readable summary line for 04_capstone_benchmark.py
+  std::vector<float> s = latencies;
+  std::sort(s.begin(), s.end());
+  const size_t n = s.size();
+  double avg = std::accumulate(s.begin(), s.end(), 0.0)/ static_cast<double>(n);
+  float p50 = s[std::min(n - 1, static_cast<size_t>(n * 0.50))];
+  float p99 = s[std::min(n - 1, static_cast<size_t>(n * 0.99))];
+
+  size_t free_b = 0, total_b = 0;
+  double gpu_used_mib = 0.0;
+  if (cudaMemGetInfo(&free_b, &total_b) == cudaSuccess) {
+    gpu_used_mib = static_cast<double>(total_b - free_b) / (1024.0 * 1024.0);
+  }
+
+  std::cout << std::fixed << std::setprecision(4)
+              << "BENCH_JSON="
+              << "{\"avg_ms\": " << avg << ", \"p50_ms\": " << p50
+              << ", \"p99_ms\": " << p99 << ", \"fps\": " << (1000.0 / avg)
+              << ", \"gpu_total_used_mib\": " << gpu_used_mib << "}\n";
+  return 0;
+  }
   // --- Default Mode: 200-Frame Synthetic Throughput Benchmark ---
   const size_t raw_bytes =
       static_cast<size_t>(raw_w) * static_cast<size_t>(raw_h) * 3;

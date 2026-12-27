@@ -233,3 +233,4 @@ data/
 CMakeUserPresets.json
 .env.local
 artifacts/test_outputs/
+artifacts/profiles/
