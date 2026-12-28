@@ -20,8 +20,8 @@
 
 | Headline Metric | Measured Result | Engineering Context |
 | :--- | :--- | :--- |
-| **1080p → 640 Real-Video Throughput (INT8)** | **`598.6 FPS`** (`1.67 ms` avg / `2.17 ms` p99) | **`2.68×`** faster than PyTorch GPU, **`20.5×`** faster than ONNX Runtime CPU on 500 real highway frames |
-| **1080p → 640 Real-Video Throughput (FP16)** | **`529.2 FPS`** (`1.89 ms` avg / `2.35 ms` p99) | **`2.37×`** faster than PyTorch GPU with **`0.9867` Mean Box IoU** vs. FP32 |
+| **1080p → 640 Real-Video Throughput (INT8)** | **`587.7 FPS`** (`1.70 ms` avg / `2.27 ms` p99) | **`2.69×`** faster than PyTorch GPU, **`22.9×`** faster than ONNX Runtime CPU on 500 real highway frames *(up to `598.6 FPS` across runs)* |
+| **1080p → 640 Real-Video Throughput (FP16)** | **`528.4 FPS`** (`1.89 ms` avg / `2.34 ms` p99) | **`2.42×`** faster than PyTorch GPU with **`0.9867` Mean Box IoU** vs. FP32 (`0.01 ms` cross-day variance) |
 | **720p Real-Video Core Engine (INT8)** | **`774.3 FPS`** (`1.29 ms` avg / `2.21 ms` p99) | Active multi-vehicle NMS (`8.05` boxes/frame) across 500 live-decoded frames |
 | **4K Real-Video Core Engine (INT8)** | **`288.0 FPS`** (`3.47 ms` avg) | `3840×2160` (`24.88 MB/frame`) PCIe DMA + fused CUDA letterbox + INT8 TRT + NMS |
 | **Accuracy Retention (Real-Calibrated)** | **`0.9867` IoU** (FP16) / **`0.9501` IoU** (INT8) | Verified on unseen real frames across `720p`, `1080p`, `1440p`, `4K`, and `Portrait 608×1080` |
@@ -34,14 +34,14 @@
 
 All 4 runtimes evaluated in **isolated child processes** over the **exact same 500 real `1920×1080` frames** (`50` unique pre-decoded frames from `data/highway_alot_car.mp4`, ~11–30 active vehicles/frame, `20` warmup frames, `imgsz=640`, `conf=0.25`, `iou=0.45`, `max_det=300`).
 
-> Full archived report: [phase1_capstone_rtx3050_sm86.md](./artifacts/docs/testing/benchmarks/phase1_capstone_rtx3050_sm86.md)
+> Full Test 4 forensics & cross-day variance report: [phase1_test_04_findings.md](./artifacts/docs/testing/phase1_test_04_findings.md) • Archived scoreboard: [phase1_capstone_rtx3050_sm86.md](./artifacts/docs/testing/benchmarks/phase1_capstone_rtx3050_sm86.md)
 
 | Runtime Stack | Precision | Input → Model | Avg (ms) | p50 (ms) | p99 (ms) | Throughput (FPS) | Speedup vs. PyTorch | Peak VRAM (MiB) | Mean IoU vs. FP32 |
 | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **1. Python PyTorch (`ultralytics`)** | FP32 (GPU) | `1920×1080 → 640` | `4.48` | `4.44` | `5.14` | **223.4** | **1.00×** | `170`* | `1.000` (ref) |
-| **2. Python ONNX Runtime** | FP32 (CPU) | `1920×1080 → 640` | `34.28` | `33.58` | `85.17` | **29.2** | **0.13×** | `0` | `0.9997` |
-| **3. C++20 TensorRT (`DoubleBufferedPipeline`)** | **FP16** | `1920×1080 → 640` | **`1.89`** | **`1.86`** | **`2.35`** | **529.2** | **2.37×** | `206` | **`0.9867`** |
-| **4. C++20 TensorRT (Real-Calibrated)** | **INT8** | `1920×1080 → 640` | **`1.67`** | **`1.63`** | **`2.17`** | **598.6** | **2.68×** | **`194`** | **`0.9501`** |
+| **1. Python PyTorch (`ultralytics`)** | FP32 (GPU) | `1920×1080 → 640` | `4.58` | `4.49` | `6.07` | **218.3** | **1.00×** | `170`* | `1.0000` (ref) |
+| **2. Python ONNX Runtime** | FP32 (CPU) | `1920×1080 → 640` | `38.93` | `38.00` | `56.39` | **25.7** | **0.12×** | `0` | `0.9997` |
+| **3. C++20 TensorRT (`DoubleBufferedPipeline`)** | **FP16** | `1920×1080 → 640` | **`1.89`** | **`1.85`** | **`2.34`** | **528.4** | **2.42×** | `206` | **`0.9867`** |
+| **4. C++20 TensorRT (Real-Calibrated)** | **INT8** | `1920×1080 → 640` | **`1.70`** | **`1.63`** | **`2.27`** | **587.7** | **2.69×** | **`194`** | **`0.9501`** |
 
 *\*Notes: PyTorch's `170 MiB` reflects `torch.cuda.max_memory_reserved()` (allocator only, excluding ~300+ MiB CUDA runtime context); C++ TensorRT's `194–206 MiB` reflects full `nvidia-smi` process GPU memory (CUDA context + engine + double-buffered 1080p slots). ONNX Runtime ran on `CPUExecutionProvider` (no `onnxruntime-gpu` installed in test env).*
 
@@ -115,7 +115,7 @@ Switching to **`IInt8MinMaxCalibrator`** + mixed-precision pinning of the stem (
 | **Stage 3** | Mixed-Precision + `IInt8MinMaxCalibrator` | `88.51%` (`362/409`) | `2.44%` | **`0.9592`** | `0.0629` |
 | **Stage 4 (Final)** | Full `/model.0–2/` & `/model.22/` Pinning + `MinMaxCalibrator` | **`92.42%` (`378/409`)** | **`1.96%`** | **`0.9547`** | **`0.0590`** |
 
-*(On the 500-frame `1080p` capstone benchmark, this real-calibrated INT8 engine achieved **`598.6 FPS` (`1.67 ms`)** with **`0.9501` Mean IoU vs. PyTorch FP32**.)*
+*(On the 500-frame `1080p` capstone benchmark, this real-calibrated INT8 engine achieved **`587.7–598.6 FPS` (`1.67–1.70 ms`)** with **`0.9501` Mean IoU vs. PyTorch FP32**.)*
 
 ---
 
@@ -134,6 +134,22 @@ Validated live `ffmpeg` `h264_cuvid` pipe ingestion across **4 resolutions (`720
 | `highway_alot_car.mp4` *(1f)* | `1920×1080` (`6.22 MB`) | FP16 | `1` | `0.76 ms` *(flush tail)* | — | — | — | `13` | **PASS** |
 
 > **Key Architectural Proof for Phase 2:** At `4K`, bouncing `24.88 MB/frame` out of NVDEC → CPU `64 KB` OS pipe → back over PCIe adds **`~14.1 ms/frame`** (`288 FPS → 54.1 FPS`, a `5.32×` penalty). Phase 2 eliminates this completely via **NVIDIA DeepStream zero-copy `NVMM` VRAM pipelines**.
+
+---
+
+### Test 4 — Capstone 4-Way Real-Video Benchmark & Cross-Day Stability (`500` Pre-Decoded `1080p` Frames)
+> Full report: [phase1_test_04_findings.md](./artifacts/docs/testing/phase1_test_04_findings.md) • Archived baseline: [phase1_capstone_rtx3050_sm86.md](./artifacts/docs/testing/benchmarks/phase1_capstone_rtx3050_sm86.md)
+
+Executed all 4 runtimes in isolated child processes over the exact same `50` pre-decoded `1920×1080` highway frames (`311.0 MB` RAM pool, `20` warmup + `500` timed frames) across two separate days (`Dec 27` & `Dec 28`) to verify determinism, tail-latency stability (`p99`), and accuracy retention:
+
+| Runtime Stack | Run 1 (`Dec 27`: Avg / p99 / FPS) | Run 2 (`Dec 28`: Avg / p99 / FPS) | Cross-Day Drift | Tail Spread (`p99 - p50`) | Mean IoU vs. FP32 | Status |
+| :--- | :--- | :--- | :--- | ---: | ---: | :---: |
+| **Python PyTorch FP32 (GPU)** | `4.48 / 5.14 ms` (`223.4 FPS`) | `4.58 / 6.07 ms` (`218.3 FPS`) | `+0.93 ms` p99 spike | `1.58 ms` | `1.0000` | Baseline |
+| **Python ONNX Runtime (CPU)** | `34.28 / 85.17 ms` (`29.2 FPS`) | `38.93 / 56.39 ms` (`25.7 FPS`) | `-28.8 ms` p99 swing | `18.39 ms` | `0.9997` | Baseline |
+| **C++20 TRT FP16** | `1.89 / 2.35 ms` (`529.2 FPS`) | **`1.89 / 2.34 ms` (`528.4 FPS`)** | **`0.01 ms` (`0.15%`)** | **`0.49 ms`** | **`0.9867`** | **PASS** |
+| **C++20 TRT INT8 (Real-Calib)** | `1.67 / 2.17 ms` (`598.6 FPS`) | **`1.70 / 2.27 ms` (`587.7 FPS`)** | `+0.03 ms` (`1.8%`) | **`0.64 ms`** | **`0.9501`** | **PASS** |
+
+* **Key Takeaways:** C++20 TensorRT cuts `p99` tail latency by **`2.67×`** vs. PyTorch (`6.07 ms → 2.27 ms`) with zero Python GC stalls (`0.01 ms` cross-day FP16 variance) and bit-identical IoU across runs (`0.9867` FP16 / `0.9501` INT8), consuming only **`20.4%`** of a `120 FPS` (`8.33 ms`) frame budget.
 
 ---
 
@@ -252,6 +268,7 @@ python3 scripts/phase1_tests/04_capstone_benchmark.py \
 | [phase1_test_01_finding.md](./artifacts/docs/testing/phase1_test_01_finding.md) | Test 1 parity results & pixel-center bilinear alignment fix (`+0.10` IoU) |
 | [phase1_test_02_finding.md](./artifacts/docs/testing/phase1_test_02_finding.md) | Test 2 `calibration.cache` IEEE-754 forensics & `Entropy` → `MinMax` mixed-precision progression |
 | [phase1_test_03_finding.md](./artifacts/docs/testing/phase1_test_03_finding.md) | Test 3 multi-resolution real-video scaling (`720p` → `4K`), crowd stress & pipe bottleneck proof |
+| [phase1_test_04_findings.md](./artifacts/docs/testing/phase1_test_04_findings.md) | Test 4 capstone 4-way benchmark forensics, cross-day `p99` stability, Amdahl & VRAM breakdown |
 | [phase1_capstone_rtx3050_sm86.md](./artifacts/docs/testing/benchmarks/phase1_capstone_rtx3050_sm86.md) | Archived Test 4 RTX 3050 4-way capstone scoreboard |
 | [rtx4050_antigravity_handoff.md](./artifacts/docs/testing/rtx4050_antigravity_handoff.md) | Turnkey RTX 4050 (`sm_89`, TRT 11.4+) cross-laptop testing handoff |
 
@@ -259,5 +276,5 @@ python3 scripts/phase1_tests/04_capstone_benchmark.py \
 
 ## Roadmap
 
-- [x] **Phase 1 (Weeks 1–4): High-Throughput Edge Deployment & C++20 TensorRT Engine** — Complete & verified end-to-end (`598.6 FPS` INT8 / `529.2 FPS` FP16 on `1080p`).
+- [x] **Phase 1 (Weeks 1–4): High-Throughput Edge Deployment & C++20 TensorRT Engine** — Complete & verified end-to-end (`587.7–598.6 FPS` INT8 / `528.4–529.2 FPS` FP16 on `1080p`).
 - [ ] **Phase 2 (Weeks 5–8): Multi-Camera MOT, Cross-Camera Re-ID & Video Analytics** — DeepStream `NVMM` zero-copy RTSP multiplexing (`batch=4..10`), C++20 `Eigen` 8-D Kalman Filter + `lapjv` BoT-SORT, OSNet Re-ID + FAISS global IDs, zone/dwell/KDE heatmaps ([DETAILED_LEARNING_PLAN_PHASE2.md](./artifacts/docs/phasewise_learning_docs/DETAILED_LEARNING_PLAN_PHASE2.md)).
