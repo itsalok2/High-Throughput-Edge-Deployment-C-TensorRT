@@ -228,3 +228,92 @@ $ python3 scripts/phase1_tests/02_audit_int8_accuracy.py
 
 --> TEST 2 RESULT: NEEDS MIXED-PRECISION HEAD TUNING (see §4.3)
 ```
+
+---
+
+## 5. RTX 4050 Laptop GPU (`sm_89`, WSL2 Ubuntu 22.04, TensorRT 11.4.0 Strongly-Typed Q/DQ INT8) Results
+
+**Date:** 2026-12-28  
+**Hardware / SDK:** NVIDIA GeForce RTX 4050 Laptop GPU (`6141 MiB`, `sm_89` Ada Lovelace, Driver `591.66`), WSL2 Ubuntu 22.04, CUDA `13.5`, TensorRT `11.4.0` (`v110400`)  
+**Quantization Script:** `scripts/onnx_quantize_qdq_int8.py` (Python static Q/DQ ONNX quantization + `EfficientNMS_TRT` grafting)  
+**Calibration & Validation Sets:** Identical `232` `.cbgr` calibration frames (`data/test_suite/calib_bgr/`) and `78` temporally held-out validation `.jpg` frames (`data/test_suite/val_images/`, `409` core FP16 boxes `>= 0.30`)  
+**Raw Logs & Diff Overlays (git-ignored):** `artifacts/test_outputs/rtx4050_sm89/` (`logs/05a_qdq_quantize.txt`, `logs/05b_int8_build.txt`, `logs/06_test2_audit.txt`, `int8_audit/int8_audit_worst_*.png`)
+
+### 5.1 TensorRT 11.4+ Strongly-Typed Q/DQ Workflow & Parser Fix
+
+TensorRT 11.4+ removes legacy implicit INT8 APIs (`BuilderFlag::kINT8`, `IInt8MinMaxCalibrator`). Precision is controlled strictly through explicit `QuantizeLinear` (**Q**) and `DequantizeLinear` (**DQ**) nodes embedded in the ONNX graph before engine compilation:
+
+1. **Calibration & Sensitivity Split (`scripts/onnx_quantize_qdq_int8.py`):**
+   * Quantized `artifacts/onnx_files/yolov8n_raw.onnx` with `onnxruntime.quantization.quantize_static` using **`CalibrationMethod.MinMax`** over all `232` `.cbgr` frames (`640×640` gray-114 letterbox + `BGR→RGB` + `/255.0`), symmetric **`QuantType.QInt8`** (`ActivationSymmetric=True`, `WeightSymmetric=True`), and **per-channel** weight scales (`per_channel=True`).
+   * Quantized **`39` backbone/neck `Conv` nodes** (`/model.3/` through `/model.21/`) while strictly excluding **`175` sensitive stem/head nodes** (`/model.0/`, `/model.1/`, `/model.2/`, `/model.22/`).
+   * Grafted `Transpose → Slice → cxcywh→xyxy → EfficientNMS_TRT` in FP32 onto `output0`, producing `artifacts/onnx_files/yolov8n_efficient_nms_qdq_int8.onnx` (`5.9 MiB`, `78` `QuantizeLinear` + `117` `DequantizeLinear` nodes).
+2. **Parser Issue Resolved (`QuantizeBias: False`):**
+   * **Initial failure:** ONNX Runtime's `quantize_static` quantized convolution biases to `Int32` and attached `DequantizeLinear` nodes (e.g., `model.12.cv1.conv.bias_DequantizeLinear`). TensorRT 11.4's ONNX parser rejected `Int32` inputs to `DequantizeLinear`:
+     `Error Code 4: API Usage Error (input has type Int32 but must have type FP8, FP4, Int4, Int8, or UInt8)`.
+   * **Fix:** Added `"QuantizeBias": False` to `extra_options` in `scripts/onnx_quantize_qdq_int8.py`, keeping convolution biases in FP32 while weights and activations remain symmetric `QInt8`. TensorRT 11.4 parsed and compiled the engine cleanly with zero errors.
+
+---
+
+### 5.2 Held-Out Accuracy Audit: RTX 3050 (`TRT 10.7`) vs. RTX 4050 (`TRT 11.4 Q/DQ`)
+
+| Audit Metric | Target | RTX 3050 (`sm_86`, Stage 4 `MinMax` Implicit INT8) | **RTX 4050 (`sm_89`, Strongly-Typed Q/DQ `MinMax` INT8)** | Delta |
+| :--- | :--- | :--- | :--- | :--- |
+| **Held-Out Frames Evaluated** | `>= 75` | `78` unseen frames | `78` unseen frames | Identical split |
+| **Core FP16 Reference Boxes (`>= 0.30`)** | — | `409` boxes | `409` boxes | Exact match |
+| **INT8 Recall Retention (`>= 0.30`)** | `>= 97.00%` | `92.42%` (`378 / 409`) | **`98.04%` (`401 / 409`)** | **`+5.62%` (PASS)** |
+| **INT8 Extra False Positive Rate (`>= 0.30`)** | `<= 2.00%` | `1.96%` (`8` boxes) | **`0.24%` (`1` box)** | **`8.2×` fewer FPs (PASS)** |
+| **Mean Matched Box IoU (INT8 vs. FP16)** | `>= 0.9200` | `0.9547` | **`0.9676`** | **`+0.0129` (PASS)** |
+| **Mean `\|dScore\|` (INT8 vs. FP16)** | `<= 0.0500` | `0.0590` | **`0.0361`** | **`-0.0229` (PASS)** |
+| **Overall Test 2 Audit Result** | All 4 gates | *Needs head tuning* | **PASS** | All 4 targets met |
+
+### 5.3 Engine Build & Memory Footprint Comparison
+
+| Build / Memory Metric | RTX 3050 (`TRT 10.7`, Implicit Mixed INT8) | RTX 4050 (`TRT 11.4`, Strongly-Typed Q/DQ INT8) |
+| :--- | :--- | :--- |
+| **Serialized Engine File Size** | `6.9 MiB` | `8.4 MiB` (`artifacts/yolov8n_int8.engine`) |
+| **Engine Build Time** | `336.62 s` (`~5 min 37 s`, includes `40.7 s` calib) | **`89.13 s` (`~1 min 29 s`)** *(calib done offline in Python)* |
+| **Weights Memory (Device)** | `3.30 MiB` (`3,462,148 B`) | `6.22 MiB` (`6,522,308 B`) |
+| **Total Activation Memory** | `64.62 MiB` (`8` blocks, `121` nodes) | `95.12 MiB` (`10` blocks, `271` nodes) |
+| **Max Scratch Memory** | `51.27 MiB` (`53,761,792 B`) | `61.53 MiB` (`64,513,792 B`) |
+| **Peak Builder Allocator VRAM** | `173 MiB` | **`116 MiB`** |
+| **Timing Cache** | Local (not persisted) | Global persisted (`1.94 MB`, `2,405` entries) |
+
+### 5.4 Key Engineering Observations (Accuracy vs. Latency Trade-Off on TRT 11.4 Q/DQ)
+
+1. **Why Strongly-Typed Q/DQ Passed All 4 Accuracy Gates While Implicit TRT 10.7 Stopped at `92.42%`:**
+   * On TensorRT 10.7, `kPREFER_PRECISION_CONSTRAINTS` is advisory; the builder still allowed fused `/model.22/cv*` head layers to fall back into INT8 (emitting 10 `obeys the requested constraints` warnings), costing `~5.6%` recall and `+0.023` confidence drift.
+   * On TensorRT 11.4, strongly-typed Q/DQ ONNX enforces precision structurally: only the `39` backbone/neck `Conv` nodes carry Q/DQ wrappers, so `/model.0–2/`, `/model.22/`, and `EfficientNMS_TRT` are guaranteed to stay in FP32 with zero silent fallback—lifting recall to **`98.04%` (`401 / 409`)**, cutting extra false positives to **`0.24%` (`1` box across `78` frames)**, and tightening `Mean |dScore|` to **`0.0361`**.
+2. **Why This FP32-Backed Q/DQ Engine Is Larger and Slower Than FP16 in Test 4:**
+   * Because the Q/DQ graph was quantized from **FP32** `yolov8n_raw.onnx`, all `175` excluded stem/head/activation nodes remained in **FP32** (not FP16), and every boundary around the `39` quantized convolutions carried explicit FP32↔INT8 `Q/DQ` conversions (`271` TRT nodes vs. `121`, `6.22 MiB` weights vs. `3.30 MiB`, `95.12 MiB` activations vs. `64.62 MiB`).
+   * As measured in Test 4 (`phase1_test_04_findings.md`), this gives excellent accuracy (`0.9632` Mean IoU vs. PyTorch FP32) at `7.55 ms` (`132.5 FPS`) on WSL2, whereas the strongly-typed **FP16** engine (`3.98 ms`, `251.1 FPS`, `0.9858` IoU) remains the faster precision choice on `yolov8n` at `batch = 1` unless the unquantized Q/DQ backbone/head ops are also converted to FP16 (`FP16 + INT8 Q/DQ`).
+
+### 5.5 Verbatim RTX 4050 Build & Audit Output
+
+```text
+# Quantize Q/DQ ONNX (scripts/onnx_quantize_qdq_int8.py)
+[*] Quantizing 39 backbone/neck Conv nodes; excluding 175 stem/head nodes
+[*] Running MinMax static Q/DQ calibration (symmetric QInt8, per-channel weights)...
+  [Calib] 232 / 232 frames processed
+[+] Q/DQ body nodes -> QuantizeLinear: 78, DequantizeLinear: 117
+[+] Saved strongly-typed Q/DQ INT8 ONNX to: artifacts/onnx_files/yolov8n_efficient_nms_qdq_int8.onnx
+
+# Build TensorRT 11.4.0 Engine (logs/05b_int8_build.txt)
+[TRT INFO] [BlockAssignment] Algorithm ShiftNTopDown took 29.2786ms to assign 10 blocks to 271 nodes requiring 99740672 bytes.
+[TRT INFO] Total Activation Memory: 99739648 bytes
+[TRT INFO] Total Weights Memory: 6522308 bytes
+[TRT INFO] Engine generation completed in 89.1319 seconds.
+[TRT INFO] [MemUsageStats] Peak memory usage of TRT CPU/GPU memory allocators: CPU 1 MiB, GPU 116 MiB
+[*] Saved TensorRT timing cache (1938941 bytes)
+[+] Engine saved to: artifacts/yolov8n_int8.engine
+
+# Held-Out Accuracy Audit (logs/06_test2_audit.txt)
+================ TEST 2: INT8 vs FP16 HELD-OUT AUDIT ================
+  Held-out frames evaluated : 78
+  Core FP16 boxes (>=0.30)  : 409
+  INT8 Recall Retention     :  98.04%   (Target >= 97.00%)
+  INT8 Extra False Pos Rate :   0.24%   (Target <=  2.00%)
+  Mean Matched Box IoU      : 0.9676   (Target >= 0.9200)
+  Mean |dScore|             : 0.0361   (Target <= 0.0500)
+=====================================================================
+--> TEST 2 RESULT: PASS
+```

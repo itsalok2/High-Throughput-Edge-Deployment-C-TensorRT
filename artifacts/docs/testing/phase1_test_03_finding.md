@@ -224,3 +224,141 @@ Avg: 0.76 ms | p50: 0.76 ms | p90: 0.76 ms | p95: 0.76 ms | p99: 0.76 ms
 
 * **Ready-to-Use Systems Pitch:** *"On a laptop RTX 3050 6GB, our C++20 TensorRT INT8 pipeline sustains `774 FPS` (`1.29 ms`) at `720p`, `537 FPS` (`1.86 ms`) at `1080p` under active multi-vehicle NMS, and `288 FPS` (`3.47 ms`) at `4K`—while dual-timer profiling (`Timer A` vs. `Timer B`) proved a `5.3×` CPU-pipe bottleneck at 4K (`288 → 54 FPS`), directly motivating zero-copy DeepStream `NVMM` ingestion for Phase 2."*
 * **Next Milestone:** **Test 4 — Phase 1 Capstone 4-Way Head-to-Head Benchmark** (`Python PyTorch FP32` vs. `Python ONNX Runtime` vs. `C++ TensorRT FP16` vs. `C++ TensorRT INT8` over the exact same 500 real frames).
+
+---
+
+## 7. RTX 4050 Laptop GPU (`sm_89`, WSL2 Ubuntu 22.04, TensorRT 11.4.0) Results & Cross-GPU Analysis
+
+**Date:** 2026-12-27  
+**Hardware / SDK:** NVIDIA GeForce RTX 4050 Laptop GPU (`6141 MiB`, `sm_89` Ada Lovelace, Windows Driver `591.66`), WSL2 Ubuntu 22.04 (Hyper-V + Windows WDDM `/dev/dxg`), CUDA `13.5`, TensorRT `11.4.0` (`v110400`), FFmpeg (`h264_cuvid` NVDEC)  
+**Engine Tested:** `artifacts/yolov8n_efficient_nms_fp16.engine` (strongly-typed FP16 ONNX, `8 MiB` plan, `92 MiB` GPU VRAM runtime)  
+**Pure GPU Compute Ceiling (`trtexec` FP16, `1x3x640x640`):** Mean **`1.023 ms`** (median `1.012 ms`, min `0.928 ms`, p99 `1.205 ms`) → **`971.8 FPS`**  
+**Raw Logs & Annotated Videos (git-ignored):** `artifacts/test_outputs/rtx4050_sm89/` (`logs/07a..07e*.txt`, `*_fp16_dets.jsonl`, `*_fp16_annotated.mp4`)
+
+---
+
+### 7.1 RTX 4050 (`sm_89`, WSL2) Test 3 Scoreboard — All 6 Cases
+
+| Video / Input | Resolution (`BGR24` Size) | Engine | Frames | Timer A: Core Engine (`Avg / p50 / p95 / p99`) | **Timer A FPS** | Timer B: Pipe + Engine (`Avg / p99`) | **Pipe-Only Overhead (`B - A`)** | **True E2E Wall FPS** | Pipe Tax (`A / E2E`) | Boxes (`Total / Avg`) | Active % | Temporal Cont. | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `highway_some_car.mp4` | `1280×720` (`2.76 MB`) | FP16 | `500` *(cap)* | `3.58 / 3.35 / 5.35 / 9.17 ms` | **`279.1 FPS`** | `6.25 / 12.94 ms` (`160.0 FPS`) | `2.67 ms` (`42.7%`) | **`130.5 FPS`** (`3.83 s`) | `2.14×` | `4,590 / 9.18` | `100.0%` | `75.5%` | **PASS** |
+| `highway_alot_car.mp4` | `1920×1080` (`6.22 MB`) | FP16 | `233` *(full)* | `4.13 / 3.69 / 7.79 / 11.67 ms` | **`242.0 FPS`** | `10.72 / 22.04 ms` (`93.3 FPS`) | `6.59 ms` (`61.5%`) | **`61.9 FPS`** (`3.77 s`) | `3.91×` | `3,164 / 13.58` | `100.0%` | `47.8%` | **PASS** |
+| `bird.mp4` | `2560×1440` (`11.06 MB`) | FP16 | `300` *(cap)* | `4.75 / 4.55 / 6.95 / 10.59 ms` | **`210.4 FPS`** | `15.98 / 32.89 ms` (`62.6 FPS`) | `11.23 ms` (`70.3%`) | **`53.3 FPS`** (`5.63 s`) | `3.95×` | `306 / 1.02` | `98.7%` | `100.0%` | **PASS** |
+| `highway_car.mp4` | `3840×2160` (`24.88 MB`) | FP16 | `360` *(full)* | `5.06 / 4.61 / 9.13 / 12.31 ms` | **`197.8 FPS`** | `33.08 / 48.76 ms` (`30.2 FPS`) | **`28.02 ms` (`84.7%`)** | **`26.8 FPS`** (`13.42 s`) | **`7.38×`** | `522 / 1.45` | **`88.6%`** | `81.9%` | **PASS** |
+| `frame_17.png` *(200× stress)* | `2320×1080` (`7.52 MB`) | FP16 | `200` *(loop)* | `5.36 / 5.23 / 6.87 / 13.45 ms` | **`186.6 FPS`** | *(in-memory `memcpy` loop)* | — | — | — | `14` boxes/frame | `100.0%` | — | **PASS** |
+| `highway_alot_car.mp4` *(1f edge)* | `1920×1080` (`6.22 MB`) | FP16 | `1` *(cap)* | `0.11 ms` *(flush tail only)* | `9207.8 FPS`* | `0.11 ms`* | — | `1.2 FPS` (`0.85 s`)* | — | `13 / 13.00` | `100.0%` | `100.0%` | **PASS** |
+
+*\*On the 1-frame boundary run (`--max-frames 1`), `Timer A` only measures the post-loop `flush_last()` GPU tail wait (`0.11 ms`) after `submit_frame_async()` has already dispatched work asynchronously (same behavior as Finding E on RTX 3050, where the tail wait was `0.76 ms`). Total wall time (`0.85 s`) is dominated by WSL2 child-process startup (`ffmpeg` + `h264_cuvid` init + `pclose()`), compared to `0.20 s` on native Linux.*
+
+---
+
+### 7.2 Side-by-Side Comparison: Bare-Metal Linux (RTX 3050) vs. WSL2/WDDM (RTX 4050)
+
+| Benchmark / Metric | RTX 3050 6GB (`sm_86`, **Native Debian 13**, TRT 10.7) | RTX 4050 6GB (`sm_89`, **WSL2 Ubuntu / WDDM**, TRT 11.4) | Delta / Observation |
+| :--- | :--- | :--- | :--- |
+| **`trtexec` FP16 (Pure On-GPU Compute)** | `1.74 ms` (`p99 1.81 ms`, `572.4 FPS`) | **`1.02 ms` (`p99 1.21 ms`, `971.8 FPS`)** | **RTX 4050 silicon is `1.70×` faster** when CPU/host transport is removed |
+| **`frame_17.png` 200× Stress (Same FP16 Engine Class)** | **`2.01 ms` (`498.1 FPS`), `p50 2.09 / p99 2.23 ms`** | `5.36 ms` (`186.6 FPS`), `p50 5.23 / p99 13.45 ms` | **Native Linux beats WSL2 by `2.67×`** on the exact same FP16 workload despite slower silicon |
+| **`frame_17.png` Tail Jitter (`p99 - p50`)** | **`0.14 ms`** (`2.23 - 2.09 ms`) | `8.22 ms` (`13.45 - 5.23 ms`) | **`58.7×` wider tail jitter** under Windows WDDM scheduling |
+| **`720p` (`2.76 MB`) — Timer A / E2E Pipe** | `1.29 ms` (`774.3 FPS`) / `388.5 FPS` *(INT8)* | `3.58 ms` (`279.1 FPS`) / `130.5 FPS` *(FP16)* | `+2.29 ms` on Timer A; `2.98×` slower E2E pipe |
+| **`1080p` (`6.22 MB`) — Timer A** | `1.86 ms` (`537.3 FPS`) *(INT8)* | `4.13 ms` (`242.0 FPS`) *(FP16)* | `+2.27 ms` on Timer A (`+2.2`–`2.3 ms` fixed WSL2 floor) |
+| **`1440p` (`11.06 MB`) — Timer A / E2E Pipe** | `2.83 ms` (`353.3 FPS`) / `120.6 FPS` *(INT8)* | `4.75 ms` (`210.4 FPS`) / `53.3 FPS` *(FP16)* | `+1.92 ms` on Timer A; `2.26×` slower E2E pipe |
+| **`4K` (`24.88 MB`) — Timer A / Timer B / E2E Pipe** | `3.47 ms` / `17.57 ms` / `54.1 FPS` *(INT8)* | `5.06 ms` / **`33.08 ms`** / **`26.8 FPS`** *(FP16)* | Pipe-only cost doubled (`14.10 ms` → **`28.02 ms`**); `7.38×` total collapse |
+| **`4K` Active Detection Ratio (`highway_car.mp4`)** | `78.9%` (`431` boxes, `1.20` avg/frame — INT8) | **`88.6%` (`522` boxes, `1.45` avg/frame — FP16)** | FP16 retains **`+21%` more distant small-vehicle detections** near the `0.25` threshold |
+
+---
+
+### 7.3 Deep-Dive Technical Analysis — What These Two Machines Prove Together
+
+#### 1. Why the 4K Case (`33.08 ms` Timer B / `26.8 FPS` E2E) Looks So Large on WSL2
+At first glance, seeing `33.08 ms` avg (`p99 = 48.76 ms`) and `26.8 FPS` on an RTX 4050 looks suspicious—especially when the GPU itself runs YOLOv8n FP16 in **`1.02 ms` (`971.8 FPS`)**. Breaking the latency down by stage proves nothing is wrong with the C++ or CUDA code:
+
+```text
+Total Per-Frame Time at 4K on WSL2 (Timer B = 33.08 ms):
+├── 28.02 ms (84.7%) : GPU NVDEC -> /dev/dxg WDDM D2H -> WSL2 CPU NV12->BGR24 (24.88 MB)
+│                      -> 64 KB Linux VM pipe (~388 chunks) -> fread() into pinned host RAM
+└──  5.06 ms (15.3%) : Timer A (H2D 24.88 MB back across /dev/dxg + CUDA preprocess + TRT + NMS + D2H)
+                       ├── ~1.02 ms : Actual TensorRT FP16 + EfficientNMS GPU compute
+                       └── ~4.04 ms : WSL2 WDDM /dev/dxg H2D DMA + kernel launch + sync overhead
+```
+
+Only **`~1.02 ms` out of `33.08 ms` (~3.1%!)** is spent running neural network inference; the remaining **~97%** is pixel format conversion, pipe copying, and cross-VM PCIe round-trips. Compared to native Linux on the RTX 3050 (`14.10 ms` pipe-only cost at 4K), WSL2 Hyper-V doubles the 4K pipe/download cost to **`28.02 ms`** because `ffmpeg`'s GPU→CPU surface download crosses `/dev/dxg` and the CPU `swscale` + `pipe` write runs inside a virtualized kernel.
+
+#### 2. OS & Driver Stack vs. Raw GPU Silicon (Why `frame_17.png` Is the Cleanest Controlled Experiment)
+`frame_17.png` (`2320×1080`, `200×` in-memory loop, **FP16 on both laptops**, zero `ffmpeg`/pipe involvement) is a pure apples-to-apples comparison of the runtime environment:
+* **Pure GPU (`trtexec`):** RTX 4050 (`1.02 ms`) is **`1.70×` faster** than RTX 3050 (`1.74 ms`).
+* **Host-Driven C++ Loop (`frame_17.png`):** RTX 3050 on native Debian 13 (`2.01 ms`, `498.1 FPS`) is **`2.67×` faster** than RTX 4050 on WSL2 (`5.36 ms`, `186.6 FPS`).
+* **Tail Latency (`p99`):** On native Linux, CUDA submits directly through the Linux kernel DRM/NVIDIA driver with virtually zero jitter (`p50 = 2.09 ms`, `p99 = 2.23 ms`, spread **`0.14 ms`**). On WSL2, every `cudaMemcpyAsync`, kernel launch, and `cudaEventSynchronize` is paravirtualized through `/dev/dxg` into Windows' **WDDM (Windows Display Driver Model)** scheduler, which batches command buffers and shares GPU time slices with the Windows desktop compositor (`dwm.exe`)—adding **`~2–3 ms` fixed per-frame floor** and periodic **`10–13 ms` preemption spikes** (`p50 = 5.23 ms`, `p99 = 13.45 ms`, spread **`8.22 ms`**).
+
+**Practical takeaway:** For real-time, per-frame host-synchronized inference (`batch = 1`), deploying on **bare-metal Linux** yields far higher throughput and deterministic `p99` latency than upgrading to a faster GPU under WSL2/WDDM.
+
+#### 3. Scaling of Timer A Across Resolutions on WSL2 (`720p → 4K`)
+Even inside Timer A (excluding `ffmpeg` completely), WSL2 adds an almost constant **`+2.2–2.3 ms` fixed floor** on top of the PCIe payload transfer:
+* `720p` (`2.76 MB`): `3.58 ms` (`+2.29 ms` vs. native Linux RTX 3050)
+* `1080p` (`6.22 MB`): `4.13 ms` (`+0.55 ms` for `+3.46 MB` over `720p`)
+* `1440p` (`11.06 MB`): `4.75 ms` (`+1.17 ms` for `+8.30 MB` over `720p`)
+* `4K` (`24.88 MB`): `5.06 ms` (`+1.48 ms` for `+22.12 MB` over `720p`)
+
+Notice that the **incremental** cost of moving `+22.12 MB` from `720p → 4K` is only **`+1.48 ms`** (`~14.9 GB/s` effective DMA bandwidth, slightly faster than the RTX 3050 laptop's `+2.18 ms` / `~10 GB/s`), proving the PCIe link itself is fast—the slowdown is strictly the **fixed per-frame WDDM submission/sync tax** plus the **`ffmpeg` D2H/pipe path**.
+
+#### 4. FP16 vs. INT8 Recall Behavior on Distant 4K Vehicles (`highway_car.mp4`)
+Running the exact same 360-frame 4K highway video (`highway_car.mp4`) revealed a measurable precision difference on tiny, low-contrast distant cars:
+* **RTX 3050 (INT8 MinMax):** `431` total boxes (`1.20` avg/frame), `78.9%` active frames (initially failed the `80%` active-frame gate).
+* **RTX 4050 (FP16):** **`522` total boxes (`1.45` avg/frame, `+21.1%` more detections)**, **`88.6%` active frames** (passed even the strict `80%` gate comfortably).
+
+Distant bridge cars in `highway_car.mp4` sit right on the `0.25` confidence cutoff (`0.24–0.28`), so slight INT8 quantization noise pushes borderline vehicles below `0.25`, whereas FP16 preserves them.
+
+#### 5. Direct Implication for Phase 2 Architecture (Zero-Copy `NVMM` + Native Linux)
+Combining both machines' Test 3 data establishes two concrete architectural requirements for Phase 2:
+1. **Eliminate the CPU Pipe with Zero-Copy VRAM (`DeepStream / NVMM`):** At 4K, CPU-pipe transport consumes **80.3% of frame time on bare-metal Linux (`14.1 / 17.6 ms`)** and **84.7% on WSL2 (`28.0 / 33.1 ms`)**. Keeping decoded `NV12` frames inside GPU VRAM (`nvv4l2decoder → nvstreammux → nvinfer`) removes both the `24.88 MB` D2H download and the `24.88 MB` H2D re-upload.
+2. **Target Native Linux for Production Latency SLAs:** Bare-metal Linux eliminates the `+2.3 ms` WDDM submission floor and cuts `p99` jitter from `8.22 ms` down to `0.14 ms`, allowing the Ada Lovelace (`sm_89`) GPU to approach its `971.8 FPS` hardware ceiling in end-to-end streaming.
+
+---
+
+### 7.4 Verbatim RTX 4050 (`sm_89`) Terminal Output Summary
+
+```text
+# 1. 1080p Heavy Traffic (FP16, full 233 frames — logs/07a_test3_1080p.txt)
+--- Timer A: Core C++ Engine + Active NMS (233 frames) ---
+Avg: 4.13 ms | p50: 3.69 ms | p90: 5.54 ms | p95: 7.79 ms | p99: 11.67 ms | Throughput: 242.0 FPS
+--- Timer B: Per-Frame Pipe Read + Engine (233 frames) ---
+Avg: 10.72 ms | p50: 9.98 ms | p90: 12.59 ms | p95: 15.75 ms | p99: 22.04 ms | Throughput: 93.3 FPS
+[+] Video Summary: 233/233 frames emitted | 3164 total boxes (13.58 avg boxes/frame)
+[+] Total Wall Time: 3.77 s -> True End-to-End Pipe FPS: 61.9 FPS
+[PASS] All 5 JSONL assertions passed! (frames=233, active=100.0%, temporal_continuity=47.8%)
+
+# 2. 720p Suspension Bridge (FP16, 500-frame cap — logs/07b_test3_720p.txt)
+--- Timer A: Core C++ Engine + Active NMS (500 frames) ---
+Avg: 3.58 ms | p50: 3.35 ms | p90: 4.18 ms | p95: 5.35 ms | p99: 9.17 ms | Throughput: 279.1 FPS
+--- Timer B: Per-Frame Pipe Read + Engine (500 frames) ---
+Avg: 6.25 ms | p50: 5.95 ms | p90: 7.01 ms | p95: 8.19 ms | p99: 12.94 ms | Throughput: 160.0 FPS
+[+] Video Summary: 500/500 frames emitted | 4590 total boxes (9.18 avg boxes/frame)
+[+] Total Wall Time: 3.83 s -> True End-to-End Pipe FPS: 130.5 FPS
+[PASS] All 5 JSONL assertions passed! (frames=500, active=100.0%, temporal_continuity=75.5%)
+
+# 3. 2.5K Bird (FP16, 300-frame cap — logs/07c_test3_1440p.txt)
+--- Timer A: Core C++ Engine + Active NMS (300 frames) ---
+Avg: 4.75 ms | p50: 4.55 ms | p90: 5.66 ms | p95: 6.95 ms | p99: 10.59 ms | Throughput: 210.4 FPS
+--- Timer B: Per-Frame Pipe Read + Engine (300 frames) ---
+Avg: 15.98 ms | p50: 15.55 ms | p90: 17.16 ms | p95: 19.49 ms | p99: 32.89 ms | Throughput: 62.6 FPS
+[+] Video Summary: 300/300 frames emitted | 306 total boxes (1.02 avg boxes/frame)
+[+] Total Wall Time: 5.63 s -> True End-to-End Pipe FPS: 53.3 FPS
+[PASS] All 5 JSONL assertions passed! (frames=300, active=98.7%, temporal_continuity=100.0%)
+
+# 4. 4K Highway Bridge (FP16, full 360 frames — logs/07d_test3_4k.txt)
+--- Timer A: Core C++ Engine + Active NMS (360 frames) ---
+Avg: 5.06 ms | p50: 4.61 ms | p90: 7.61 ms | p95: 9.13 ms | p99: 12.31 ms | Throughput: 197.8 FPS
+--- Timer B: Per-Frame Pipe Read + Engine (360 frames) ---
+Avg: 33.08 ms | p50: 31.89 ms | p90: 40.19 ms | p95: 43.07 ms | p99: 48.76 ms | Throughput: 30.2 FPS
+[+] Video Summary: 360/360 frames emitted | 522 total boxes (1.45 avg boxes/frame)
+[+] Total Wall Time: 13.42 s -> True End-to-End Pipe FPS: 26.8 FPS
+[PASS] All 5 JSONL assertions passed! (frames=360, active=88.6%, temporal_continuity=81.9%)
+
+# 5. Dense-Crowd 200x Active-NMS Stress + 1-Frame Boundary Test (FP16 — logs/07e_test3_stress.txt)
+[+] C++ TRT detections: 14 boxes in 5.59 ms (2320x1080 -> 640x640)
+--- Real-Image Active-NMS Stress Benchmark (200 frames) ---
+Avg: 5.36 ms | p50: 5.23 ms | p90: 6.31 ms | p95: 6.87 ms | p99: 13.45 ms | Throughput: 186.6 FPS
+--- Timer A / B (1-frame edge case, highway_alot_car.mp4) ---
+Avg: 0.11 ms | Throughput: 9207.8 FPS (flush tail only) | Total Wall Time: 0.85 s (1.2 FPS)
+[+] Video Summary: 1/1 frames emitted | 13 total boxes (13.00 avg boxes/frame)
+[PASS] All 5 JSONL assertions passed! (frames=1, active=100.0%, temporal_continuity=100.0%)
+```

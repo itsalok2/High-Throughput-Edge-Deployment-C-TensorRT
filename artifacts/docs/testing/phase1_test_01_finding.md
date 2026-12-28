@@ -190,3 +190,33 @@ $ python3 scripts/phase1_tests/01_verify_parity.py --images data/test_suite/imag
   bus          |   0.3186 |    0.3140 |   0.0046 |  0.9864
   --> FAIL | 05_highway_portrait.jpg (608x1080) | Matched: 18 (missed_core=0, extra_core=0) | Mean IoU=0.9871 (min=0.9747) | Max |dScore|=0.0320
 ```
+
+---
+
+## 4. RTX 4050 Laptop GPU (`sm_89`, WSL2 Ubuntu 22.04, TensorRT 11.4.0) Results
+
+**Date:** 2026-12-27  
+**Environment:** NVIDIA GeForce RTX 4050 Laptop GPU (`6141 MiB`, `sm_89`, Driver `591.66`), CUDA `13.5`, TensorRT `11.4.0` (`v110400`), WSL2 Ubuntu 22.04  
+**Engine Tested:** `artifacts/yolov8n_efficient_nms_fp16.engine` (strongly-typed FP16 ONNX, `8 MiB` plan, `92 MiB` GPU VRAM)  
+**Pure GPU Compute Ceiling (`trtexec` FP16, `1x3x640x640`):** Mean **`1.023 ms`** (median `1.012 ms`, min `0.928 ms`, p99 `1.205 ms`) → **`971.8 FPS`** (`1.70×` faster than RTX 3050's `1.74 ms` / `572.4 FPS`)
+
+### 4.1 Single-Image Numerical Parity Table (RTX 4050 vs. RTX 3050)
+
+| Test Image | Resolution | RTX 4050 C++ Time (WSL2) | RTX 3050 C++ Time (Native) | Matched (`missed/extra`) | RTX 4050 Mean IoU (Min) | RTX 4050 Max `\|dScore\|` | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `01_highway_some_720p.jpg` | `1280×720` | `3.13 ms` | `2.35 ms` | `7` (`0 / 0`) | **`0.9862`** (`0.9802`) | **`0.0065`** | **PASS** |
+| `02_highway_alot_1080p.jpg` | `1920×1080` | `3.98 ms` | `2.74 ms` | `15` (`0 / 1`)\* | **`0.9861`** (`0.9656`) | **`0.0076`** | **IoU/Recall PASS\*** |
+| `03_highway_4k.jpg` | `3840×2160` | `6.09 ms` | `4.66 ms` | `2` (`0 / 0`) | **`0.9677`** (`0.9544`) | **`0.0049`** | **PASS** |
+| `04_bird_1440p.jpg` | `2560×1440` | `4.43 ms` | `3.19 ms` | `1` (`0 / 0`) | **`0.9948`** (`0.9948`) | **`0.0006`** | **PASS** |
+| `05_highway_portrait.jpg` | `608×1080` | `4.95 ms` | `2.32 ms` | `19` (`0 / 0`) | **`0.9884`** (`0.9741`) | `0.0337`\*\* | **IoU/Recall PASS\*\*** |
+
+*\*`02_highway_alot_1080p.jpg` (`extra_core = 1`): Visual inspection of `parity_02_highway_alot_1080p.png` confirms all `15/15` PyTorch vehicles matched cleanly (`missed_core = 0`, `Mean IoU = 0.9861`, `Max |dScore| = 0.0076`). The single extra box (`TRT 0.33`) overlaps the already-matched white foreground car (`PT car 0.51` / `TRT 0.52`), caused by multi-label per-class NMS in `EfficientNMS_TRT` emitting a secondary class on the same anchor whereas Ultralytics PyTorch defaults to single-label argmax per anchor.*  
+*\*\*`05_highway_portrait.jpg` (`Max |dScore| = 0.0337`): Same fractional portrait padding (`ox = 139.85 px` float in CUDA vs. integer `pad_l = 140` in OpenCV) observed on RTX 3050 (`0.0320`), with `19/19` boxes matched (`Mean IoU = 0.9884`, `min IoU = 0.9741`).*
+
+### 4.2 Key Cross-GPU Takeaways (Test 1 + `trtexec`)
+
+1. **Numerical Parity Holds on TensorRT 11.4 Strongly-Typed FP16:** Zero missed core detections across all 5 resolutions (`missed_core = 0` everywhere), with `Mean IoU = 0.9677–0.9948` and `Max |dScore| = 0.0006–0.0076` across all 4 landscape resolutions—confirming `onnx_convert_fp16.py` + `cuda_preprocess.cu` parity on Ada Lovelace (`sm_89`).
+2. **WSL2 WDDM `/dev/dxg` Virtualization Tax Quantified:** Even though RTX 4050 pure GPU compute (`trtexec`: **`1.023 ms`** / `971.8 FPS`) is **`1.70×` faster** than RTX 3050 (`1.74 ms` / `572.4 FPS`), one-shot single-frame C++ execution under WSL2 is **`+0.78 ms` to `+1.43 ms` slower** (`3.98 ms` vs. `2.74 ms` at `1080p`; `6.09 ms` vs. `4.66 ms` at `4K`) due to Windows WDDM `/dev/dxg` H2D copy and cold-launch overhead. Sustained multi-frame throughput is measured next in Tests 3 and 4.
+
+Visual overlays & raw logs saved locally (git-ignored) in `artifacts/test_outputs/rtx4050_sm89/parity/` and `artifacts/test_outputs/rtx4050_sm89/logs/`.
+

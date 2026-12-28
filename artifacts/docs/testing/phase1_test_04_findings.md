@@ -127,9 +127,87 @@ On `1920×1080` real traffic:
 
 ---
 
-## 5. Cross-GPU Next Step (`RTX 4050 sm_89`)
+## 5. RTX 4050 Laptop GPU (`sm_89`, WSL2 Ubuntu 22.04, TensorRT 11.4.0) Results & Full Cross-GPU Analysis
 
-To compare against the RTX 4050 laptop without overwriting these RTX 3050 numbers, follow [rtx4050_antigravity_handoff.md](./rtx4050_antigravity_handoff.md) and pass:
+**Date:** 2026-12-28  
+**Command Run:**
 ```bash
---report-md artifacts/docs/testing/benchmarks/phase1_capstone_rtx4050_sm89.md
+python3 scripts/phase1_tests/04_capstone_benchmark.py \
+  --video data/highway_alot_car.mp4 \
+  --unique-frames 50 \
+  --num-frames 500 \
+  --warmup 20 \
+  --fp16-engine artifacts/yolov8n_efficient_nms_fp16.engine \
+  --int8-engine artifacts/yolov8n_int8.engine \
+  --report-md artifacts/docs/testing/benchmarks/phase1_capstone_rtx4050_sm89.md
+```
+**Hardware / SDK:** NVIDIA GeForce RTX 4050 Laptop GPU (`6141 MiB`, `sm_89` Ada Lovelace), Driver `591.66`, WSL2 Ubuntu 22.04 (Windows WDDM `/dev/dxg`), CUDA `13.5`, TensorRT `11.4.0` (`v110400`), C++20  
+**Archived Scoreboard:** [benchmarks/phase1_capstone_rtx4050_sm89.md](./benchmarks/phase1_capstone_rtx4050_sm89.md)
+
+### 5.1 RTX 4050 (`sm_89`, WSL2) 4-Way Capstone Scoreboard
+
+| Runtime Stack | Precision | Input → Model | Avg (ms) | p50 (ms) | **p99 (ms)** | **Throughput (FPS)** | **Speedup vs. PyTorch** | Speedup vs. ORT CUDA | Peak VRAM (MiB)* | **Mean IoU vs. FP32** |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **1. Python PyTorch (`ultralytics`)** | FP32 (CUDA) | `1920×1080 → 640` | `26.29` | `24.45` | `45.73` | **38.0** | **1.00×** | `1.14×` | `60`* | `1.0000` (ref) |
+| **2. Python ONNX Runtime (`CUDAExecutionProvider`)** | FP32 (CUDA) | `1920×1080 → 640` | `29.90` | `27.19` | `46.86` | **33.4** | **0.88×** | `1.00×` | `0`* | `0.9998` |
+| **3. C++20 TensorRT (`DoubleBufferedPipeline`)** | **FP16** | `1920×1080 → 640` | **`3.98`** | **`3.74`** | **`10.36`** | **251.1** | **6.60×** | **`7.51×`** | `92`* | **`0.9858`** |
+| **4. C++20 TensorRT (Q/DQ Real-Calibrated)** | **INT8** | `1920×1080 → 640` | `7.55` | `7.17` | `16.15` | **132.5** | **3.48×** | **`3.96×`** | `102`* | **`0.9632`** |
+
+*\*Under WSL2/WDDM, `nvidia-smi --query-compute-apps=pid,used_memory` returns `N/A` per PID, so `04_capstone_benchmark.py` fell back to internal telemetry (`60 MiB` PyTorch allocator only; `0 MiB` ONNX Runtime no-fallback; `92–102 MiB` TensorRT execution context allocation log excluding CUDA driver runtime context).*
+
+---
+
+### 5.2 Complete Phase 1 Cross-GPU Comparison (`RTX 3050 Native Linux` vs. `RTX 4050 WSL2`)
+
+| Phase 1 Benchmark Metric | RTX 3050 6GB (`sm_86`, **Native Debian 13**, TRT `10.7.0`) | RTX 4050 6GB (`sm_89`, **WSL2 Ubuntu 22.04**, TRT `11.4.0`) | Key Observation |
+| :--- | :--- | :--- | :--- |
+| **`trtexec` FP16 (Pure GPU Compute)** | `1.74 ms` / `p99 1.81 ms` / `572.4 FPS` | **`1.023 ms` / `p99 1.205 ms` / `971.8 FPS`** | RTX 4050 (`sm_89`) silicon is **`1.70×` faster** on pure GPU compute |
+| **Test 1 Parity — `1080p` (`Mean IoU` / `Max \|dScore\|`)** | `0.9857` / `0.0032` (`16/16` matched) | `0.9861` / `0.0076` (`15/15` core matched, `0` missed) | Identical numerical parity across TRT 10.7 & strongly-typed TRT 11.4 |
+| **Test 1 Parity — `Portrait 608×1080` (`Mean IoU`)** | `0.9871` (`18/18` matched) | `0.9884` (`19/19` matched) | Exact portrait un-letterbox parity verified on both GPUs |
+| **Test 2 Held-Out INT8 Audit (`78` frames, `409` boxes)** | `92.42%` recall / `1.96%` FP / `0.9547` IoU / `0.0590` `\|dScore\|` *(implicit MinMax)* | **`98.04%` recall / `0.24%` FP / `0.9676` IoU / `0.0361` `\|dScore\|`** *(Q/DQ MinMax — **PASS**)* | Strongly-typed Q/DQ passed all 4 accuracy gates with zero silent head fallback |
+| **Test 3 — `720p` Timer A / E2E Pipe FPS** | `1.29 ms` (`774.3 FPS`) / `388.5 FPS` *(INT8)* | `3.58 ms` (`279.1 FPS`) / `130.5 FPS` *(FP16)* | `~+2.3 ms` fixed WSL2 `/dev/dxg` WDDM overhead |
+| **Test 3 — `1080p` Timer A (`highway_alot_car`)** | `1.86 ms` (`537.3 FPS`) *(INT8)* | `4.13 ms` (`242.0 FPS`) / E2E `61.9 FPS` *(FP16)* | Consistent `~+2.3 ms` WSL2 per-frame tax |
+| **Test 3 — `4K` Timer A / Timer B / E2E Pipe FPS** | `3.47 ms` / `17.57 ms` / `54.1 FPS` *(INT8, `78.9%` active)* | `5.06 ms` / `33.08 ms` / `26.8 FPS` *(FP16, `88.6%` active)* | `5.32×` (Linux) vs. `7.38×` (WSL2) 4K CPU-pipe collapse (`80–85%` transport tax) |
+| **Test 3 — `frame_17.png` 200× NMS Stress (FP16)** | **`2.01 ms` / `p99 2.23 ms` (`498.1 FPS`)** | `5.36 ms` / `p99 13.45 ms` (`186.6 FPS`) | Native Linux beats WSL2 by **`2.67×`** with **`58.7×`** tighter `p99 - p50` jitter |
+| **Test 4 — PyTorch FP32 (`1080p → 640`, GPU)** | `4.58 ms` / `p99 6.07 ms` / **`218.3 FPS`** | `26.29 ms` / `p99 45.73 ms` / **`38.0 FPS`** | Eager Python CUDA kernel-launch storm slows `~5.7×` over WSL2 `/dev/dxg` |
+| **Test 4 — ONNX Runtime (`1080p → 640`)** | `38.93 ms` / `p99 56.39 ms` / **`25.7 FPS`** *(CPU)* | `29.90 ms` / `p99 46.86 ms` / **`33.4 FPS`** *(CUDA EP)* | Unfused ORT CUDA + CPU preprocess/NMS is even slower than PyTorch on WSL2 |
+| **Test 4 — C++20 TRT FP16 (`1080p → 640`)** | **`1.89 ms` / `p99 2.34 ms` / `528.4 FPS`** (`2.42×`, IoU `0.9867`) | **`3.98 ms` / `p99 10.36 ms` / `251.1 FPS`** (**`6.60×`**, IoU `0.9858`) | C++ TRT FP16 widens its lead over Python from `2.42×` (Linux) to **`6.60×` (WSL2)** |
+| **Test 4 — C++20 TRT INT8 (`1080p → 640`)** | **`1.70 ms` / `p99 2.27 ms` / `587.7 FPS`** (`2.69×`, IoU `0.9501`) | `7.55 ms` / `p99 16.15 ms` / **`132.5 FPS`** (`3.48×`, IoU **`0.9632`**) | FP32-backed Q/DQ INT8 gained `+0.013` IoU but paid `195` Q/DQ cast boundaries |
+
+---
+
+### 5.3 Four Engineering Conclusions Across Both Machines
+
+1. **Why C++20 TensorRT's Speedup Over Python Jumped from `2.42×` (Native Linux) to `6.60×` (WSL2):**
+   * Eager PyTorch (`ultralytics`) and unfused ONNX Runtime (`CUDAExecutionProvider`) issue **hundreds of small CUDA kernel launches per frame** alongside CPU OpenCV/NumPy preprocessing and CPU NMS (in ORT). Under WSL2's paravirtualized `/dev/dxg` WDDM bridge, every unbatched host-to-GPU submission incurs heavy latency, slowing PyTorch from `4.58 ms → 26.29 ms` (`5.7×` regression) and leaving ONNX Runtime CUDA at `29.90 ms` (`33.4 FPS`).
+   * Because our C++20 TensorRT pipeline collapses the model into fused Tensor Core kernels, runs preprocessing in a single CUDA kernel, executes `EfficientNMS_TRT` on GPU, and double-buffers pinned copies, it drops latency to **`3.98 ms` (`251.1 FPS`)**—**`6.60×` faster than PyTorch CUDA** and **`7.51×` faster than ONNX Runtime CUDA**.
+2. **Bare-Metal Linux Outperforms a `1.70×` Faster GPU Under WSL2 for Low-Latency Host-Driven Pipelines:**
+   * On pure on-GPU compute (`trtexec` FP16), the RTX 4050 (`1.023 ms`, `971.8 FPS`) is **`1.70×` faster** than the RTX 3050 (`1.74 ms`, `572.4 FPS`).
+   * Yet on the identical host-driven C++ FP16 `1080p` pipeline (`Test 4`), the bare-metal Linux RTX 3050 (`1.89 ms`, `p99 = 2.34 ms`, `528.4 FPS`) still runs **`2.10×` faster** with **`4.43×` tighter `p99`** than the WSL2 RTX 4050 (`3.98 ms`, `p99 = 10.36 ms`, `251.1 FPS`), because WSL2/WDDM adds a `~2–3 ms` submission/copy floor and desktop-compositor preemption spikes.
+3. **TensorRT 10.7 Implicit Mixed-INT8 vs. TensorRT 11.4 Strongly-Typed Q/DQ INT8 (Accuracy vs. Speed):**
+   * On TRT 11.4, building Q/DQ INT8 from an **FP32** base ONNX (`scripts/onnx_quantize_qdq_int8.py`, `39` quantized backbone/neck `Conv`s, `175` excluded stem/head/activation nodes kept in FP32) achieved our best INT8 accuracy across both laptops (**`98.04%` held-out recall**, **`0.24%` extra FPs**, **`0.9676` IoU** in Test 2; **`0.9632` IoU** vs. PyTorch FP32 in Test 4).
+   * However, keeping those `175` unquantized nodes in FP32 and inserting `195` FP32↔INT8 `Q/DQ` nodes (`271` TRT nodes vs. `121`, `6.22 MiB` weights vs. `3.30 MiB`, `95.12 MiB` activations vs. `64.62 MiB`) caused Q/DQ INT8 (`7.55 ms`, `132.5 FPS`) to run slower than strongly-typed **FP16** (`3.98 ms`, `251.1 FPS`). On a lightweight `3.2M`-parameter model (`yolov8n`) at `batch = 1` under TRT 11.4, **strongly-typed FP16** is the faster deployment choice unless the unquantized Q/DQ layers are also cast to FP16 (`FP16 + INT8 Q/DQ`).
+4. **Why Both Machines Converge on the Exact Same Phase 2 Architecture:**
+   * Running the same codebase across Ampere (`sm_86`, Debian 13, TRT 10.7) and Ada Lovelace (`sm_89`, WSL2, TRT 11.4) confirmed: (a) native Linux is required for deterministic `< 2.5 ms` `p99` SLAs, and (b) zero-copy `NVMM` VRAM pipelines (DeepStream) are required to eliminate the `80–85%` CPU-pipe transport tax at `4K`.
+
+### 5.4 Verbatim RTX 4050 Test 4 Output (`2026-12-28`, `football` Env)
+
+```text
+[*] GPU: NVIDIA GeForce RTX 4050 Laptop GPU, 591.66
+[*] Pre-decoding 50 unique real frames from data/highway_alot_car.mp4...
+[+] Frame pool ready: 50 unique 1920x1080 frames (311.0 MB)
+
+[1/4] Benchmarking Python PyTorch FP32 (ultralytics)...
+[2/4] Benchmarking Python ONNX Runtime...
+[3/4] Benchmarking C++20 TensorRT FP16 (DoubleBufferedPipeline)...
+[4/4] Benchmarking C++20 TensorRT INT8 (Real-Calibrated)...
+
+| Runtime Stack | Precision | Input → Model | Avg (ms) | p50 (ms) | p99 (ms) | Throughput (FPS) | Speedup vs. PyTorch | Peak VRAM (MiB) | Mean IoU vs. FP32 |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **1. Python PyTorch (`ultralytics`)** | FP32 | `1920x1080 -> 640` | 26.29 | 24.45 | 45.73 | **38.0** | **1.00×** | 60 | 1.000 (ref) |
+| **2. Python ONNX Runtime (`CUDAExecutionProvider`)** | FP32 (CUDA) | `1920x1080 -> 640` | 29.90 | 27.19 | 46.86 | **33.4** | **0.88×** | 0 | 0.9998 |
+| **3. C++20 TensorRT (`DoubleBufferedPipeline`)** | FP16 | `1920x1080 -> 640` | 3.98 | 3.74 | 10.36 | **251.1** | **6.60×** | 92 | 0.9858 |
+| **4. C++20 TensorRT (Real-Calibrated)** | INT8 | `1920x1080 -> 640` | 7.55 | 7.17 | 16.15 | **132.5** | **3.48×** | 102 | 0.9632 |
+
+[+] Saved Markdown capstone report to: artifacts/docs/testing/benchmarks/phase1_capstone_rtx4050_sm89.md
 ```
