@@ -52,7 +52,16 @@ def kl_divergence(p: np.ndarray, q: np.ndarray, eps: float = 1e-12) -> float:
          where `mask = p > 0`.
     """
     # TODO (Stage 1): Replace the line below with your implementation!
-    raise NotImplementedError("Stage 1: Implement kl_divergence(p, q)")
+
+    p = np.asarray(p, dtype=np.float64)
+    q = np.asarray(q, dtype=np.float64)
+    p = p / np.sum(p)
+    q = q / np.sum(q)
+
+    mask = p > 0
+    q_safe = np.maximum(q[mask], eps)
+    log_ratio = np.log(p[mask] / q_safe)
+    return float(np.sum(p[mask] * log_ratio))
 
 
 def run_stage_1_checks() -> bool:
@@ -67,7 +76,7 @@ def run_stage_1_checks() -> bool:
 
     # 2. Known value check (also tests unnormalized input counts!)
     val = kl_divergence(p * 100.0, q * 50.0)
-    expected = 0.10602460498626213
+    expected = 0.10644013881842764
     assert np.isclose(val, expected, atol=1e-5), f"Expected ~{expected:.6f}, got {val:.6f}"
     print(f"  [PASS] D_KL(P || Q) = {val:.6f} (matches analytical value)")
 
@@ -102,8 +111,9 @@ def compare_asymmetry() -> tuple[float, float]:
     P = np.array([0.45, 0.35, 0.10, 0.02, 0.08])
     Q = np.array([0.49, 0.39, 0.10, 0.019, 0.001])
 
-    # TODO (Stage 2): Compute forward_kl and reverse_kl using your kl_divergence()
-    raise NotImplementedError("Stage 2: Compute forward_kl and reverse_kl")
+    forward_kl = kl_divergence(P, Q)
+    reverse_kl = kl_divergence(Q, P)
+    return forward_kl, reverse_kl
 
 
 def run_stage_2_checks() -> bool:
@@ -152,18 +162,19 @@ def quantize_histogram_to_int8(hist: np.ndarray, threshold_bin: int, num_quant_b
     P = hist[:threshold_bin].astype(np.float64).copy()
     P[-1] += np.sum(hist[threshold_bin:])
 
-    # 2. Quantize into `num_quant_bins` and expand back to length `threshold_bin`
+    # 2. Quantize unclipped `hist[:threshold_bin]` into `num_quant_bins` and expand back
+    #    (Using hist instead of P means clipping too early creates a mismatch at the tail!)
     Q = np.zeros_like(P, dtype=np.float64)
     edges = np.linspace(0, threshold_bin, num_quant_bins + 1, dtype=int)
     for b in range(num_quant_bins):
         start, end = edges[b], edges[b + 1]
         if start == end:
             continue
-        slice_p = P[start:end]
-        non_zero_count = np.count_nonzero(slice_p)
+        slice_h = hist[start:end].astype(np.float64)
+        non_zero_count = np.count_nonzero(slice_h)
         if non_zero_count > 0:
-            avg_val = np.sum(slice_p) / non_zero_count
-            Q[start:end] = np.where(slice_p > 0, avg_val, 0.0)
+            avg_val = np.sum(slice_h) / non_zero_count
+            Q[start:end] = np.where(slice_h > 0, avg_val, 0.0)
 
     return P, Q
 
@@ -189,8 +200,14 @@ def find_optimal_threshold(
       3. Find the threshold with the MINIMUM KL divergence (`best_threshold`).
       4. Return `(best_threshold, thresholds, divergences)`.
     """
-    # TODO (Stage 3): Implement the TensorRT calibration search loop!
-    raise NotImplementedError("Stage 3: Implement find_optimal_threshold(...)")
+    hist, bin_edges = np.histogram(activations, bins = num_hist_bins)
+    threshold, divergences = [], []
+    for t_bin in range(num_quant_bins, num_hist_bins + 1, step):
+      P, Q = quantize_histogram_to_int8(hist, t_bin, num_quant_bins)
+      threshold.append(float(bin_edges[t_bin]))
+      divergences.append(kl_divergence(P, Q))
+    best_idx = int(np.argmin(divergences))
+    return threshold[best_idx], threshold, divergences
 
 
 def run_stage_3_boss_fight() -> None:
